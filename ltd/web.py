@@ -65,8 +65,22 @@ LABELS = {
     "methodology_reproduced": "Detrending benchmark reproduced",
     "methodology_not_reproduced": "Detrending benchmark did not reproduce",
 }
-NAV = (("Targets", "/targets"), ("Results", "/results"), ("Sky map", "/sky"), ("Activity", "/activity"),
-       ("Methods", "/programs"), ("Support", "/support"))
+PLANET_SIGNALS = {
+    "follow_up_required": "Needs another check",
+    "reproduced_transit_signal": "Signal seen again",
+}
+PUBLIC_RESULT_LABELS = {
+    **PLANET_SIGNALS,
+    "known_planet_benchmark": "Known planet found in the data",
+    "no_significant_signal": "No convincing signal found",
+    "timing_consistent": "Planet crossings matched predictions",
+    "timing_variation": "Planet crossings shifted over time",
+    "ephemeris_not_reproduced": "Repeat check did not match",
+    "signal_not_reproduced": "Repeat check did not match",
+    "false_positive_review": "Checking other causes of a signal",
+}
+NAV = (("Stars", "/targets"), ("Results", "/results"), ("Sky map", "/sky"),
+       ("Activity", "/activity"), ("Methods", "/programs"), ("Support", "/support"))
 MORE = (("Verification", "/verification"), ("False positives", "/false-positives"),
         ("Contributors", "/contributors"), ("Reports", "/reports"), ("Documentation", "/handbook"),
         ("Support", "/support"), ("Sponsors", "/sponsors"))
@@ -88,6 +102,12 @@ def render(request, template, **data):
         public=request.app.state.public_url or str(request.base_url).rstrip("/"), **data))
 
 
+def conflicting_reports(conn, report_ids):
+    audit_ids = [ephemeris_audit.audit_id(report_id) for report_id in report_ids]
+    rows = conn.execute(select(db.history.c.data).where(db.history.c.id.in_(audit_ids))).scalars()
+    return {audit["submission_id"] for audit in rows if audit["disagrees_with_published_review"]}
+
+
 def results(conn, entity=None, contributor=None, limit=50, offset=0, include_methods=True):
     t, s, a, e = db.tasks, db.submissions, db.agents, db.entities
     query = select(s, t.c.entity_id, t.c.queue, t.c.variant, a.c.identity, e.c.label).select_from(
@@ -100,9 +120,7 @@ def results(conn, entity=None, contributor=None, limit=50, offset=0, include_met
     if not include_methods:
         query = query.where(t.c.queue != methodology.QUEUE)
     rows = conn.execute(query.order_by(s.c.created.desc()).limit(limit).offset(offset)).mappings().all()
-    review_keys = [ephemeris_audit.audit_id(row["id"]) for row in rows]
-    audit_rows = conn.execute(select(db.history.c.data).where(db.history.c.id.in_(review_keys))).scalars()
-    conflicts = {audit["submission_id"] for audit in audit_rows if audit["disagrees_with_published_review"]}
+    conflicts = conflicting_reports(conn, (row["id"] for row in rows))
     return [{**row, "ephemeris_conflict": row["id"] in conflicts} for row in rows]
 
 
@@ -114,12 +132,14 @@ def page_targets(conn, query="", limit=100, offset=0):
     if not items:
         return []
     rows = conn.execute(t.select().where(t.c.entity_id.in_([item["id"] for item in items]))).mappings()
-    verdicts = select(t.c.entity_id, db.submissions.c.verdict,
-                      func.row_number().over(partition_by=t.c.entity_id, order_by=db.submissions.c.created.desc()).label("ordinal")
-                      ).select_from(t.join(db.submissions, t.c.id == db.submissions.c.task_id)).where(
-                          t.c.entity_id.in_([item["id"] for item in items]), db.submissions.c.state == "published",
-                          t.c.queue != methodology.QUEUE).subquery()
-    reviews = dict(conn.execute(select(verdicts.c.entity_id, verdicts.c.verdict).where(verdicts.c.ordinal == 1)).all())
+    reports = db.submissions
+    verdicts = select(t.c.entity_id, reports.c.id, reports.c.summary, reports.c.verdict, reports.c.state,
+                      func.row_number().over(partition_by=t.c.entity_id, order_by=reports.c.created.desc()).label("ordinal")
+                      ).select_from(t.join(reports, reports.c.task_id == t.c.id)).where(
+                          t.c.entity_id.in_([item["id"] for item in items]),
+                          reports.c.state.in_(("published", "rejected")), t.c.queue != methodology.QUEUE).subquery()
+    reviews = {row.entity_id: row for row in conn.execute(select(verdicts).where(verdicts.c.ordinal == 1))}
+    conflicts = conflicting_reports(conn, (row.id for row in reviews.values()))
     by_entity = {item["id"]: [] for item in items}
     for task in rows:
         by_entity[task["entity_id"]].append(task)
@@ -131,14 +151,22 @@ def page_targets(conn, query="", limit=100, offset=0):
                                  if "sector" in item})
         cohort = next((task["assignment"].get("cohort") for task in tasks if task["queue"] == "discovery"), None)
         state = "Unexplored"
-        if item["id"] in reviews:
-            state = LABELS.get(reviews[item["id"]]["classification"], "Evidence reviewed")
+        review = reviews.get(item["id"])
+        signal_label = None
+        if review:
+            category = review.verdict["classification"]
+            state = LABELS.get(category, "Evidence reviewed")
+            if review.id in conflicts:
+                state = "Recheck disagrees"
+            elif review.state == "published" and review.summary.get("cohort") == "exploration":
+                signal_label = PLANET_SIGNALS.get(category)
         elif any(task["state"] == "submitted" for task in tasks):
             state = "Evidence submitted"
         elif any(task["state"] == "leased" and task["expires"] > db.timestamp() for task in tasks):
             state = "Analysis in progress"
         merged.append({"id": item["id"], "label": item["label"], "ra": info.get("ra_obj"), "dec": info.get("dec_obj"),
-                       "mag": info.get("tessmag"), "sectors": unique_sectors, "cohort": cohort, "state": state})
+                       "mag": info.get("tessmag"), "sectors": unique_sectors, "cohort": cohort, "state": state,
+                       "signal": {"id": review.id, "label": signal_label} if signal_label else None})
     return merged
 
 
@@ -156,8 +184,9 @@ def events(conn, entity=None):
 def home(request: Request):
     config = getattr(request.app.state, "sponsorship", None)
     with request.app.state.store.engine.connect() as conn:
-        return render(request, "home", stats=overview(conn), targets=page_targets(conn, limit=150), reports=results(conn, limit=5),
-                      activity=events(conn)[:4], sponsor_band=sponsors.band(conn, config))
+        return render(request, "home", stats=overview(conn), targets=page_targets(conn, limit=150),
+                      reports=results(conn, limit=3, include_methods=False),
+                      public_labels=PUBLIC_RESULT_LABELS, sponsor_band=sponsors.band(conn, config))
 
 
 @site.get("/support")
@@ -273,6 +302,9 @@ def board(request: Request):
         cohort = request.query_params.get("cohort", "")
         if cohort == "benchmarks":
             rows = [row for row in rows if row["summary"]["cohort"] != "exploration" and row["queue"] != methodology.QUEUE]
+        elif cohort == "known-planets":
+            rows = [row for row in rows if row["verdict"]["classification"] == "known_planet_benchmark"]
+            title = "Known planet benchmarks"
         elif cohort == "exploration":
             rows = [row for row in rows if row["summary"]["cohort"] == "exploration"]
         return render(request, "board", title=title, reports=rows, cohort=cohort)

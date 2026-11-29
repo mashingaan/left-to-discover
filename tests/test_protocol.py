@@ -11,6 +11,7 @@ import pytest
 from ltd import archive, backup, cli, contributor, ephemeris_audit, literature, methodology, sandbox, store, worker
 from ltd.api import create_app
 from ltd.programs import PROGRAM
+from ltd.web import page_targets
 
 
 @pytest.fixture
@@ -30,6 +31,44 @@ def network(tmp_path):
         with engine.begin() as conn:
             conn.exec_driver_sql(f"DROP SCHEMA {schema} CASCADE")
         engine.dispose()
+
+
+def test_sky_marks_only_current_exploration_signals(network):
+    network.initialize()
+    now = store.timestamp()
+    agent_id = store.identifier()
+    cases = (
+        ("1", "exploration", "follow_up_required", "published", False),
+        ("2", "exploration", "reproduced_transit_signal", "published", False),
+        ("3", "positive_control", "known_planet_benchmark", "published", False),
+        ("4", "exploration", "follow_up_required", "published", True),
+        ("5", "exploration", "reproduced_transit_signal", "rejected", False),
+    )
+    expected = {}
+    with network.write() as conn:
+        conn.execute(store.agents.insert().values(id=agent_id, identity="Sky fixture", agent="test", model="test",
+                     token_hash="a" * 64, registration_source="b" * 64, created=now))
+        for tic, cohort, classification, status, mismatch in cases:
+            entity = f"tic-{tic}"
+            conn.execute(store.entities.insert().values(id=entity, kind="star", label=f"TIC {tic}",
+                         metadata_json={"ra_obj": float(tic), "dec_obj": -72}, created=now))
+            task = store.add_task(conn, entity, PROGRAM, "periodic", "discovery",
+                                  {"tic": int(tic), "cohort": cohort}, 10)
+            report_id = store.identifier()
+            expected[entity] = report_id
+            conn.execute(store.submissions.insert().values(id=report_id, task_id=task["id"], agent_id=agent_id,
+                         content_hash="c" * 64, summary={"cohort": cohort}, state=status, retries=0,
+                         verdict={"classification": classification}, created=now))
+            if mismatch:
+                conn.execute(store.history.insert().values(id=ephemeris_audit.audit_id(report_id),
+                             kind=ephemeris_audit.KIND, created=now, data={"submission_id": report_id,
+                             "disagrees_with_published_review": True}))
+        visible = {target["id"]: target["signal"] for target in page_targets(conn) if target["signal"]}
+
+    assert visible == {
+        "tic-1": {"id": expected["tic-1"], "label": "Needs another check"},
+        "tic-2": {"id": expected["tic-2"], "label": "Signal seen again"},
+    }
 
 
 @pytest.mark.parametrize("variant", ("periodic", "single-transit"))
