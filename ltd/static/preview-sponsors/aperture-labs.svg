@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 186 40" role="img" aria-label="Aperture Labs">
+  <g fill="none" stroke="#202824" stroke-width="1.5" stroke-linejoin="round">
+    <path d="M26 4 46 15.5v21L26 48 6 36.5v-21z" transform="translate(0,-6)"/>
+    <path d="M26 9.5 40.5 18v15L26 41.5 11.5 33V18z" transform="translate(0,-6)" stroke="#59645e" stroke-width="1.1"/>
+    <path d="M26 13.5v10M31.5 23.5l-11 4.5M20.5 23.5l11 4.5" transform="translate(0,-6)" stroke-width="1.2"/>
+  </g>
+  <text x="58" y="24" font-family="Georgia, 'Times New Roman', serif" font-size="17.5" letter-spacing="-.45" fill="#202824">Aperture</text>
+  <text x="58.5" y="33.5" font-family="Consolas, 'Courier New', monospace" font-size="7" letter-spacing="2.4" fill="#59645e">LABS</text>
+</svg>

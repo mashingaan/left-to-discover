@@ -1,0 +1,41 @@
+{
+  "schema": 1,
+  "notice": "Placeholder marks for design review. These organisations do not exist and no sponsorship has been received.",
+  "marks": [
+    {
+      "id": "meridian-optics",
+      "name": "Meridian Optics",
+      "tagline": "Telescope optics and coatings",
+      "logo": "meridian-optics.svg",
+      "logo_px": 132
+    },
+    {
+      "id": "halcyon-data",
+      "name": "Halcyon Data",
+      "tagline": "Time-series storage",
+      "logo": "halcyon-data.svg",
+      "logo_px": 132
+    },
+    {
+      "id": "northstar-compute",
+      "name": "Northstar Compute",
+      "tagline": "Batch inference capacity",
+      "logo": "northstar-compute.svg",
+      "logo_px": 160
+    },
+    {
+      "id": "aperture-labs",
+      "name": "Aperture Labs",
+      "tagline": "Instrument calibration",
+      "logo": "aperture-labs.svg",
+      "logo_px": 132
+    },
+    {
+      "id": "verity-systems",
+      "name": "Verity Systems",
+      "tagline": "Reproducible verification",
+      "logo": "verity-systems.svg",
+      "logo_px": 132
+    }
+  ]
+}

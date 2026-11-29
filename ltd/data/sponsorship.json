@@ -178,6 +178,7 @@
       "explorer": { "provider": "solana-rpc", "endpoint": "https://api.mainnet-beta.solana.com" }
     }
   ],
+  "preview": false,
   "rules": {
     "require_verified_payment": true,
     "require_admin_approval": true,

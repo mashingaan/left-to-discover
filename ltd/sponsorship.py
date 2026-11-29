@@ -103,6 +103,7 @@ class Config:
     methods: tuple[Method, ...]
     rules: Rules
     funding: tuple[str, ...]
+    preview: bool = False
 
     def tier(self, tier_id):
         return next((item for item in self.tiers if item.id == tier_id), None)
@@ -233,6 +234,7 @@ def parse(raw):
         methods=tuple(methods),
         rules=rules,
         funding=tuple(str(note) for note in raw.get("funding") or ()),
+        preview=bool(raw.get("preview")),
     )
 
 
@@ -246,6 +248,31 @@ def load(path=None):
     except (OSError, ValueError) as error:
         raise ConfigError(f"Sponsorship configuration is unreadable ({type(error).__name__})") from None
     return parse(raw)
+
+
+PREVIEW_FILE = BASE / "data" / "preview-sponsors.json"
+
+
+def preview_marks():
+    """Hand-designed placeholder marks for design review.
+
+    These organisations do not exist. The renderer labels them as a preview and
+    never presents them as sponsors, and they are only used when the operator
+    turns the preview flag on in configuration.
+    """
+    try:
+        raw = json.loads(PREVIEW_FILE.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return (), ""
+    marks = []
+    for item in raw.get("marks") or ():
+        name = str(item.get("name") or "").strip()
+        logo = str(item.get("logo") or "")
+        if not name or not SLUG.match(str(item.get("id") or "")) or not re.fullmatch(r"[a-z0-9-]+\.svg", logo):
+            continue
+        marks.append({"id": item["id"], "name": name[:60], "tagline": str(item.get("tagline") or "")[:80],
+                      "logo": logo, "logo_px": max(48, min(200, int(item.get("logo_px", 120))))})
+    return tuple(marks), str(raw.get("notice") or "")
 
 
 def configuration_problems(config):

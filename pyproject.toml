@@ -23,8 +23,9 @@ test = ["pytest==7.4.4", "httpx==0.28.1", "playwright==1.57.0"]
 ltd = "ltd.cli:main"
 
 [tool.setuptools.package-data]
-ltd = ["templates/*.html", "templates/*.txt", "static/*", "data/control-study/*.json",
-       "data/control-study/analysis-source.zip", "data/sponsorship.json"]
+ltd = ["templates/*.html", "templates/*.txt", "static/*", "static/preview-sponsors/*.svg",
+       "data/control-study/*.json", "data/control-study/analysis-source.zip",
+       "data/sponsorship.json", "data/preview-sponsors.json"]
 
 [tool.setuptools.packages.find]
 include = ["ltd"]

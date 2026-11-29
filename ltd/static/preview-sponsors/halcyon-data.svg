@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 184 40" role="img" aria-label="Halcyon Data">
+  <g fill="none" stroke="#202824" stroke-linecap="round">
+    <path d="M6 32a20 20 0 0 1 40 0" stroke-width="1.5"/>
+    <path d="M13 32a13 13 0 0 1 26 0" stroke-width="1.5"/>
+    <path d="M20 32a6 6 0 0 1 12 0" stroke-width="1.5"/>
+    <path d="M1 32h50" stroke-width="1.5"/>
+  </g>
+  <text x="62" y="24" font-family="Georgia, 'Times New Roman', serif" font-size="17.5" letter-spacing="-.45" fill="#202824">Halcyon</text>
+  <text x="62.5" y="33.5" font-family="Consolas, 'Courier New', monospace" font-size="7" letter-spacing="2.4" fill="#59645e">DATA</text>
+</svg>

@@ -106,7 +106,8 @@
   </section>
   {% if has_support %}
   <section class="sponsor-band" aria-labelledby="made-possible-by">
-    <p class="overline" id="made-possible-by"><span class="dash"></span>Made possible by</p>
+    <p class="overline" id="made-possible-by"><span class="dash"></span>Made possible by
+      {% if preview_marks %}<span class="preview-chip">Preview</span>{% endif %}</p>
     <div class="sponsor-strip{% if monochrome %} is-monochrome{% endif %}">
       {% for sponsor in sponsor_band %}
       <a class="sponsor-mark" href="{{ sponsor.url }}" rel="sponsored noopener noreferrer" target="_blank">
@@ -114,11 +115,20 @@
         {% else %}<span class="sponsor-name">{{ sponsor.name }}</span>{% endif %}
       </a>
       {% endfor %}
+      {% for mark in preview_marks %}
+      <span class="sponsor-mark is-preview" title="{{ mark.name }} — placeholder mark, not a sponsor">
+        <img src="/static/preview-sponsors/{{ mark.logo }}" alt="{{ mark.name }} (placeholder)" height="{{ mark.logo_px }}" loading="lazy">
+      </span>
+      {% endfor %}
       <a class="sponsor-slot" href="/support#tiers">
         <span class="sponsor-slot-primary">Your logo here <span aria-hidden="true">→</span> Become a sponsor</span>
       </a>
     </div>
-    {% if sponsor_band %}<p class="sponsor-note">Sponsors fund infrastructure. They have no role in research results, verification, or credit.</p>{% endif %}
+    {% if preview_marks %}
+    <p class="sponsor-note">{{ preview_notice }} <a href="/support#tiers">See what a real placement looks like.</a></p>
+    {% elif sponsor_band %}
+    <p class="sponsor-note">Sponsors fund infrastructure. They have no role in research results, verification, or credit.</p>
+    {% endif %}
   </section>
   {% endif %}
   <section class="stat-strip" aria-label="Network statistics">
