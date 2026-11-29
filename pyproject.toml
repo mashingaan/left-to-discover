@@ -37,7 +37,7 @@ namespaces = false
 "share/left-to-discover/docs" = ["docs/methodology.md", "docs/protocol.md", "docs/pilot.md",
                                  "docs/control-study.md", "docs/sponsorship.md",
                                  "docs/collective-intelligence.md"]
-"share/left-to-discover/scripts" = ["scripts/control_study.py", "scripts/collective_demo.py"]
+"share/left-to-discover/scripts" = ["scripts/control_study.py"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
