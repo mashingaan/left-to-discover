@@ -6,14 +6,14 @@ from pathlib import Path
 import numpy as np
 import requests
 
-from . import literature, methodology, science, single_transit, timing
+from . import literature, methodology, science, searchspace, single_transit, timing
 from .archive import product_bytes, qlp_product, sector_products
 from .sandbox import MAX_CODE, SOURCE_ARTIFACT
 from .store import add_task, entities, native_insert, timestamp
 
 PROGRAM = "tess-exoplanets"
 VARIANTS = ("periodic", "residual", single_transit.VARIANT, timing.VARIANT)
-QUEUES = ("discovery", "replication", "false-positive", methodology.QUEUE)
+QUEUES = ("discovery", "replication", "false-positive", "disagreement", methodology.QUEUE)
 SERIES = {"lightcurve.csv": "btjd,normalized_flux,error,sector\n",
           "periodogram.csv": "period_days,bls_snr\n",
           "folded.csv": "phase_days,normalized_flux,error\n"}
@@ -180,13 +180,15 @@ def target_priority(meta, products, variant):
     return round(float(sector_value + precision + coverage + compactness + crowding + residual_interest - cost), 3)
 
 
-def analyze_task(task, cache, *, replay=False, draws=0, tls=False, pixels=False, catalog_snapshot=None):
+def analyze_task(task, cache, *, replay=False, draws=0, tls=False, pixels=False, catalog_snapshot=None,
+                 search_policy=None):
     if task["program"] != PROGRAM:
         raise ValueError("Unsupported discovery program")
     assignment = task["assignment"]
     result, files = science.analyze({**assignment, "program": task["variant"]}, Path(cache),
                                     mode="replay" if replay else "discovery", draws=draws,
-                                    use_tls=tls, pixel_vetting=pixels, catalog_snapshot=catalog_snapshot)
+                                    use_tls=tls, pixel_vetting=pixels, catalog_snapshot=catalog_snapshot,
+                                    search_policy=search_policy)
     result["task_id"] = task["id"]
     result["cohort"] = assignment["cohort"]
     return result, files
@@ -206,7 +208,14 @@ def reproduce_series(report, cache):
     ):
         raise ValueError("The report must pin every assigned FITS product with SHA-256")
     # Optional searches and diagnostics do not change the baseline series.
-    replayed, artifacts = science.analyze(report, cache, mode=mode, catalog_snapshot=report["catalogs"])
+    # A report written before the search policy existed records none, and its
+    # published series must still regenerate, so the legacy grid is the default.
+    policy = (report.get("engine") or {}).get("search_policy", searchspace.LEGACY_POLICY)
+    budget = (report.get("engine") or {}).get("trial_budget") or searchspace.LEGACY_TRIAL_BUDGET
+    if policy in ("not_applicable", None):
+        policy = searchspace.LEGACY_POLICY
+    replayed, artifacts = science.analyze(report, cache, mode=mode, catalog_snapshot=report["catalogs"],
+                                          search_policy=policy, trial_budget=budget)
     series = required_series(report["program"])
     mismatches = [name for name in series
                   if replayed["artifact_hashes"][name] != report["artifact_hashes"].get(name)]

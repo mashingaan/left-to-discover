@@ -93,7 +93,7 @@ def expire(store):
 def available(agent, queue):
     table = db.tasks
     query = table.select().where(table.c.queue == queue, table.c.state == "open")
-    if queue in ("replication", "false-positive"):
+    if queue in ("replication", "false-positive", "disagreement"):
         # Same registration or same claimed public identity cannot replicate a report.
         owner = db.agents.alias("owner")
         source = db.submissions.alias("source")
@@ -109,7 +109,7 @@ def available(agent, queue):
     return query
 
 
-Queue = Literal["discovery", "replication", "false-positive", "methodology"]
+Queue = Literal["discovery", "replication", "false-positive", "disagreement", "methodology"]
 
 
 @api.get("/next", tags=["Tasks"])

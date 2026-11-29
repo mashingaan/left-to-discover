@@ -1,0 +1,164 @@
+{
+ "detrend_days": 0.9,
+ "policies": [
+  "bls-fixed-v1",
+  "search-policy-v1"
+ ],
+ "schema": "ltd.searchspace-probe/v1",
+ "targets": {
+  "147131974": {
+   "archived_classification": "false_positive_review",
+   "archived_searched_days": null,
+   "catalogued_period_days": 0.8018232054442969,
+   "runs": {
+    "bls-fixed-v1": {
+     "at_boundary": false,
+     "boundary_edge": null,
+     "depth_ppm": 226859.12118138553,
+     "duration_days": 0.072,
+     "events": 34,
+     "harmonic_ambiguous": false,
+     "harmonic_strongest": 2.0,
+     "instrumental": false,
+     "instrumental_label": null,
+     "lag1": 0.9987177012547607,
+     "period_days": 0.8018232054442969,
+     "policy": "bls-fixed-v1",
+     "red_noise_ratio": 9.416289984514675,
+     "resolution_ratio": null,
+     "searched_days": [
+      0.5,
+      12.064488355112406
+     ],
+     "seconds": 1.001,
+     "snr": 7355.929807343086
+    },
+    "search-policy-v1": {
+     "at_boundary": false,
+     "boundary_edge": null,
+     "depth_ppm": 226786.31011888885,
+     "duration_days": 0.072,
+     "events": 34,
+     "harmonic_ambiguous": false,
+     "harmonic_strongest": 2.0,
+     "instrumental": false,
+     "instrumental_label": null,
+     "lag1": 0.9987177012547607,
+     "period_days": 0.8018648787723187,
+     "policy": "search-policy-v1",
+     "red_noise_ratio": 9.416289984514675,
+     "resolution_ratio": 7.193949851698556,
+     "searched_days": [
+      0.5,
+      9.249441072252845
+     ],
+     "seconds": 1.161,
+     "snr": 7357.32551141774
+    }
+   }
+  },
+  "279569718": {
+   "archived_classification": "false_positive_review",
+   "archived_searched_days": null,
+   "catalogued_period_days": 3.9790634467443113,
+   "runs": {
+    "bls-fixed-v1": {
+     "at_boundary": false,
+     "boundary_edge": null,
+     "depth_ppm": 7731.159070682812,
+     "duration_days": 0.126,
+     "events": 6,
+     "harmonic_ambiguous": true,
+     "harmonic_strongest": 2.0,
+     "instrumental": false,
+     "instrumental_label": null,
+     "lag1": 0.6086606047884393,
+     "period_days": 3.9790634467443113,
+     "policy": "bls-fixed-v1",
+     "red_noise_ratio": 2.0649206162031164,
+     "resolution_ratio": null,
+     "searched_days": [
+      0.5,
+      11.915561897630063
+     ],
+     "seconds": 0.979,
+     "snr": 157.30455449896485
+    },
+    "search-policy-v1": {
+     "at_boundary": false,
+     "boundary_edge": null,
+     "depth_ppm": 7716.542918840264,
+     "duration_days": 0.126,
+     "events": 6,
+     "harmonic_ambiguous": true,
+     "harmonic_strongest": 2.0,
+     "instrumental": false,
+     "instrumental_label": null,
+     "lag1": 0.6086606047884393,
+     "period_days": 3.9798802028099547,
+     "policy": "search-policy-v1",
+     "red_noise_ratio": 2.0649206162031164,
+     "resolution_ratio": 7.012426780075006,
+     "searched_days": [
+      0.5,
+      9.13526412151638
+     ],
+     "seconds": 1.147,
+     "snr": 156.86266990129357
+    }
+   }
+  },
+  "307490686": {
+   "archived_classification": "false_positive_review",
+   "archived_searched_days": null,
+   "catalogued_period_days": 1.9608022871996862,
+   "runs": {
+    "bls-fixed-v1": {
+     "at_boundary": false,
+     "boundary_edge": null,
+     "depth_ppm": 3048.8229038637874,
+     "duration_days": 0.18899999999999997,
+     "events": 12,
+     "harmonic_ambiguous": true,
+     "harmonic_strongest": 0.5,
+     "instrumental": false,
+     "instrumental_label": null,
+     "lag1": 0.08927555768197173,
+     "period_days": 1.9608022871996862,
+     "policy": "bls-fixed-v1",
+     "red_noise_ratio": 2.01958685953715,
+     "resolution_ratio": null,
+     "searched_days": [
+      0.5,
+      11.433977640137488
+     ],
+     "seconds": 0.939,
+     "snr": 27.71701649043683
+    },
+    "search-policy-v1": {
+     "at_boundary": false,
+     "boundary_edge": null,
+     "depth_ppm": 3061.9946605831133,
+     "duration_days": 0.18899999999999997,
+     "events": 12,
+     "harmonic_ambiguous": true,
+     "harmonic_strongest": 0.5,
+     "instrumental": false,
+     "instrumental_label": null,
+     "lag1": 0.08927555768197173,
+     "period_days": 1.9610424885662305,
+     "policy": "search-policy-v1",
+     "red_noise_ratio": 2.01958685953715,
+     "resolution_ratio": 6.441300027514057,
+     "searched_days": [
+      0.5,
+      8.766049524105407
+     ],
+     "seconds": 1.073,
+     "snr": 27.82160880765904
+    }
+   }
+  }
+ },
+ "trial_budget": 18000
+}

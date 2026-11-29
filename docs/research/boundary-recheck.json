@@ -1,0 +1,1191 @@
+{
+ "note": "Archived reports are read, never modified. A peak that moves when the grid changes was a grid artifact.",
+ "question": "Was the 14-day ceiling binding, and does the peak survive a search range derived from the observations?",
+ "schema": "ltd.boundary-recheck/v1",
+ "skipped": [
+  {
+   "consequence": "the 14-day-ceiling hypothesis for these leads cannot be tested from committed evidence; it needs the pilot snapshot or a fresh download of the same sectors",
+   "reason": "the exploratory report and its photometry are not in this repository",
+   "tic": 51910111
+  },
+  {
+   "consequence": "the 14-day-ceiling hypothesis for these leads cannot be tested from committed evidence; it needs the pilot snapshot or a fresh download of the same sectors",
+   "reason": "the exploratory report and its photometry are not in this repository",
+   "tic": 167601498
+  },
+  {
+   "consequence": "the 14-day-ceiling hypothesis for these leads cannot be tested from committed evidence; it needs the pilot snapshot or a fresh download of the same sectors",
+   "reason": "the exploratory report and its photometry are not in this repository",
+   "tic": 259861569
+  },
+  {
+   "consequence": "the 14-day-ceiling hypothesis for these leads cannot be tested from committed evidence; it needs the pilot snapshot or a fresh download of the same sectors",
+   "reason": "the exploratory report and its photometry are not in this repository",
+   "tic": 303911833
+  },
+  {
+   "consequence": "the 14-day-ceiling hypothesis for these leads cannot be tested from committed evidence; it needs the pilot snapshot or a fresh download of the same sectors",
+   "reason": "the exploratory report and its photometry are not in this repository",
+   "tic": 389750989
+  },
+  {
+   "consequence": "the 14-day-ceiling hypothesis for these leads cannot be tested from committed evidence; it needs the pilot snapshot or a fresh download of the same sectors",
+   "reason": "the exploratory report and its photometry are not in this repository",
+   "tic": 261136679
+  }
+ ],
+ "targets": {
+  "118327550": {
+   "archived_classification": "no_significant_signal",
+   "archived_period_days": 7.396034788432176,
+   "archived_searched_days": null,
+   "runs": {
+    "bls-fixed-v1@18000": {
+     "at_boundary": false,
+     "boundary_edge": null,
+     "depth_ppm": 884.3,
+     "duration_days": 0.045,
+     "events": 4,
+     "harmonic_ambiguous": false,
+     "harmonic_ratio": 0.5,
+     "instrumental": false,
+     "instrumental_label": null,
+     "lag1": 0.009033137079543448,
+     "period_days": 7.396034788432176,
+     "policy": "bls-fixed-v1",
+     "red_noise_ratio": 0.7848174278908024,
+     "resolution_ratio": null,
+     "searched_days": [
+      0.5,
+      11.915585742373048
+     ],
+     "snr": 7.657,
+     "trial_budget": 18000,
+     "uncovered": null
+    },
+    "search-policy-v1@18000": {
+     "at_boundary": false,
+     "boundary_edge": null,
+     "change_from_legacy": {
+      "ratio": 1.000061,
+      "status": "stable"
+     },
+     "depth_ppm": 850.7,
+     "duration_days": 0.045,
+     "events": 4,
+     "harmonic_ambiguous": false,
+     "harmonic_ratio": 0.5,
+     "instrumental": false,
+     "instrumental_label": null,
+     "lag1": 0.009033137079543448,
+     "period_days": 7.396482905316297,
+     "policy": "search-policy-v1",
+     "red_noise_ratio": 0.7848174278908024,
+     "resolution_ratio": 7.012455658374571,
+     "searched_days": [
+      0.5,
+      9.135282402486004
+     ],
+     "snr": 7.394,
+     "trial_budget": 18000,
+     "uncovered": {
+      "days": [
+       9.135282402486004,
+       12.457203276117276
+      ],
+      "reason": "a period above 9.14 d cannot produce 3 transits in this baseline, so a periodic search cannot confirm it; the single-transit path is the scientifically appropriate method there"
+     }
+    },
+    "search-policy-v1@60000": {
+     "at_boundary": false,
+     "boundary_edge": null,
+     "change_from_legacy": {
+      "ratio": 0.99999,
+      "status": "stable"
+     },
+     "depth_ppm": 884.3,
+     "duration_days": 0.045,
+     "events": 4,
+     "harmonic_ambiguous": false,
+     "harmonic_ratio": 0.5,
+     "instrumental": false,
+     "instrumental_label": null,
+     "lag1": 0.009033137079543448,
+     "period_days": 7.395963086488006,
+     "policy": "search-policy-v1",
+     "red_noise_ratio": 0.7848174278908024,
+     "resolution_ratio": 2.103654884166134,
+     "searched_days": [
+      0.5000000000000001,
+      9.135282402486004
+     ],
+     "snr": 7.657,
+     "trial_budget": 60000,
+     "uncovered": {
+      "days": [
+       9.135282402486004,
+       12.457203276117276
+      ],
+      "reason": "a period above 9.14 d cannot produce 3 transits in this baseline, so a periodic search cannot confirm it; the single-transit path is the scientifically appropriate method there"
+     }
+    }
+   }
+  },
+  "147131974": {
+   "archived_classification": "false_positive_review",
+   "archived_period_days": 0.8018232054442969,
+   "archived_searched_days": null,
+   "runs": {
+    "bls-fixed-v1@18000": {
+     "at_boundary": false,
+     "boundary_edge": null,
+     "depth_ppm": 226859.1,
+     "duration_days": 0.072,
+     "events": 34,
+     "harmonic_ambiguous": false,
+     "harmonic_ratio": 2.0,
+     "instrumental": false,
+     "instrumental_label": null,
+     "lag1": 0.9987177012547607,
+     "period_days": 0.8018232054442969,
+     "policy": "bls-fixed-v1",
+     "red_noise_ratio": 9.416289984514675,
+     "resolution_ratio": null,
+     "searched_days": [
+      0.5,
+      12.064488355112406
+     ],
+     "snr": 7355.93,
+     "trial_budget": 18000,
+     "uncovered": null
+    },
+    "search-policy-v1@18000": {
+     "at_boundary": false,
+     "boundary_edge": null,
+     "change_from_legacy": {
+      "ratio": 1.000052,
+      "status": "stable"
+     },
+     "depth_ppm": 226786.3,
+     "duration_days": 0.072,
+     "events": 34,
+     "harmonic_ambiguous": false,
+     "harmonic_ratio": 2.0,
+     "instrumental": false,
+     "instrumental_label": null,
+     "lag1": 0.9987177012547607,
+     "period_days": 0.8018648787723187,
+     "policy": "search-policy-v1",
+     "red_noise_ratio": 9.416289984514675,
+     "resolution_ratio": 7.193949851698556,
+     "searched_days": [
+      0.5,
+      9.249441072252845
+     ],
+     "snr": 7357.326,
+     "trial_budget": 18000,
+     "uncovered": {
+      "days": [
+       9.249441072252845,
+       12.612874189435697
+      ],
+      "reason": "a period above 9.25 d cannot produce 3 transits in this baseline, so a periodic search cannot confirm it; the single-transit path is the scientifically appropriate method there"
+     }
+    },
+    "search-policy-v1@60000": {
+     "at_boundary": false,
+     "boundary_edge": null,
+     "change_from_legacy": {
+      "ratio": 1.000012,
+      "status": "stable"
+     },
+     "depth_ppm": 226710.8,
+     "duration_days": 0.072,
+     "events": 34,
+     "harmonic_ambiguous": false,
+     "harmonic_ratio": 2.0,
+     "instrumental": false,
+     "instrumental_label": null,
+     "lag1": 0.9987177012547607,
+     "period_days": 0.8018325368473403,
+     "policy": "search-policy-v1",
+     "red_noise_ratio": 9.416289984514675,
+     "resolution_ratio": 2.1581010246957835,
+     "searched_days": [
+      0.5000000000000001,
+      9.249441072252845
+     ],
+     "snr": 7358.554,
+     "trial_budget": 60000,
+     "uncovered": {
+      "days": [
+       9.249441072252845,
+       12.612874189435697
+      ],
+      "reason": "a period above 9.25 d cannot produce 3 transits in this baseline, so a periodic search cannot confirm it; the single-transit path is the scientifically appropriate method there"
+     }
+    }
+   }
+  },
+  "155540827": {
+   "archived_classification": "false_positive_review",
+   "archived_period_days": 1.8247324641126552,
+   "archived_searched_days": null,
+   "runs": {
+    "bls-fixed-v1@18000": {
+     "at_boundary": false,
+     "boundary_edge": null,
+     "depth_ppm": 196702.9,
+     "duration_days": 0.126,
+     "events": 14,
+     "harmonic_ambiguous": false,
+     "harmonic_ratio": 2.0,
+     "instrumental": false,
+     "instrumental_label": null,
+     "lag1": 0.9997050411635527,
+     "period_days": 1.8247324641126552,
+     "policy": "bls-fixed-v1",
+     "red_noise_ratio": 16.170584300513525,
+     "resolution_ratio": null,
+     "searched_days": [
+      0.5,
+      11.915292715897246
+     ],
+     "snr": 16761.863,
+     "trial_budget": 18000,
+     "uncovered": null
+    },
+    "search-policy-v1@18000": {
+     "at_boundary": false,
+     "boundary_edge": null,
+     "change_from_legacy": {
+      "ratio": 1.000063,
+      "status": "stable"
+     },
+     "depth_ppm": 196799.6,
+     "duration_days": 0.126,
+     "events": 14,
+     "harmonic_ambiguous": false,
+     "harmonic_ratio": 2.0,
+     "instrumental": false,
+     "instrumental_label": null,
+     "lag1": 0.9997050411635527,
+     "period_days": 1.8248473187097753,
+     "policy": "search-policy-v1",
+     "red_noise_ratio": 16.170584300513525,
+     "resolution_ratio": 7.012100778974864,
+     "searched_days": [
+      0.5,
+      9.135057748854555
+     ],
+     "snr": 16758.24,
+     "trial_budget": 18000,
+     "uncovered": {
+      "days": [
+       9.135057748854555,
+       12.45689693025621
+      ],
+      "reason": "a period above 9.14 d cannot produce 3 transits in this baseline, so a periodic search cannot confirm it; the single-transit path is the scientifically appropriate method there"
+     }
+    },
+    "search-policy-v1@60000": {
+     "at_boundary": false,
+     "boundary_edge": null,
+     "change_from_legacy": {
+      "ratio": 1.000132,
+      "status": "stable"
+     },
+     "depth_ppm": 196539.1,
+     "duration_days": 0.126,
+     "events": 14,
+     "harmonic_ambiguous": false,
+     "harmonic_ratio": 2.0,
+     "instrumental": false,
+     "instrumental_label": null,
+     "lag1": 0.9997050411635527,
+     "period_days": 1.8249740705589501,
+     "policy": "search-policy-v1",
+     "red_noise_ratio": 16.170584300513525,
+     "resolution_ratio": 2.103548424486551,
+     "searched_days": [
+      0.4999999999999999,
+      9.135057748854555
+     ],
+     "snr": 16762.471,
+     "trial_budget": 60000,
+     "uncovered": {
+      "days": [
+       9.135057748854555,
+       12.45689693025621
+      ],
+      "reason": "a period above 9.14 d cannot produce 3 transits in this baseline, so a periodic search cannot confirm it; the single-transit path is the scientifically appropriate method there"
+     }
+    }
+   }
+  },
+  "201248411": {
+   "archived_classification": "transit_like_signal",
+   "archived_period_days": 0.9807355516637479,
+   "archived_searched_days": null,
+   "runs": {
+    "bls-fixed-v1@18000": {
+     "at_boundary": false,
+     "boundary_edge": null,
+     "depth_ppm": 2902.3,
+     "duration_days": 0.045,
+     "events": 52,
+     "harmonic_ambiguous": false,
+     "harmonic_ratio": 2.0,
+     "instrumental": false,
+     "instrumental_label": null,
+     "lag1": 0.47083587781015973,
+     "period_days": 0.9807355516637479,
+     "policy": "bls-fixed-v1",
+     "red_noise_ratio": 3.998725421897599,
+     "resolution_ratio": null,
+     "searched_days": [
+      0.5,
+      14.0
+     ],
+     "snr": 116.861,
+     "trial_budget": 18000,
+     "uncovered": null
+    },
+    "search-policy-v1@18000": {
+     "at_boundary": false,
+     "boundary_edge": null,
+     "change_from_legacy": {
+      "ratio": 0.999938,
+      "status": "stable"
+     },
+     "depth_ppm": 2899.7,
+     "duration_days": 0.045,
+     "events": 52,
+     "harmonic_ambiguous": false,
+     "harmonic_ratio": 2.0,
+     "instrumental": false,
+     "instrumental_label": null,
+     "lag1": 0.47083587781015973,
+     "period_days": 0.9806748369880544,
+     "policy": "search-policy-v1",
+     "red_noise_ratio": 3.998725421897599,
+     "resolution_ratio": 30.383345105717652,
+     "searched_days": [
+      0.5,
+      18.739352147888592
+     ],
+     "snr": 116.758,
+     "trial_budget": 18000,
+     "uncovered": {
+      "days": [
+       18.739352147888592,
+       25.553662019848076
+      ],
+      "reason": "a period above 18.74 d cannot produce 3 transits in this baseline, so a periodic search cannot confirm it; the single-transit path is the scientifically appropriate method there"
+     }
+    },
+    "search-policy-v1@60000": {
+     "at_boundary": false,
+     "boundary_edge": null,
+     "change_from_legacy": {
+      "ratio": 0.999986,
+      "status": "stable"
+     },
+     "depth_ppm": 2900.8,
+     "duration_days": 0.045,
+     "events": 52,
+     "harmonic_ambiguous": false,
+     "harmonic_ratio": 2.0,
+     "instrumental": false,
+     "instrumental_label": null,
+     "lag1": 0.47083587781015973,
+     "period_days": 0.9807213822048729,
+     "policy": "search-policy-v1",
+     "red_noise_ratio": 3.998725421897599,
+     "resolution_ratio": 9.114649053447756,
+     "searched_days": [
+      0.5000000000000001,
+      18.739352147888592
+     ],
+     "snr": 116.857,
+     "trial_budget": 60000,
+     "uncovered": {
+      "days": [
+       18.739352147888592,
+       25.553662019848076
+      ],
+      "reason": "a period above 18.74 d cannot produce 3 transits in this baseline, so a periodic search cannot confirm it; the single-transit path is the scientifically appropriate method there"
+     }
+    }
+   }
+  },
+  "231663901": {
+   "archived_classification": "transit_like_signal",
+   "archived_period_days": 1.4307545194391185,
+   "archived_searched_days": null,
+   "runs": {
+    "bls-fixed-v1@18000": {
+     "at_boundary": false,
+     "boundary_edge": null,
+     "depth_ppm": 17651.8,
+     "duration_days": 0.045,
+     "events": 18,
+     "harmonic_ambiguous": false,
+     "harmonic_ratio": 2.0,
+     "instrumental": false,
+     "instrumental_label": null,
+     "lag1": 0.409992533743938,
+     "period_days": 1.4307545194391185,
+     "policy": "bls-fixed-v1",
+     "red_noise_ratio": 2.5896461942252045,
+     "resolution_ratio": null,
+     "searched_days": [
+      0.5,
+      12.12174836787011
+     ],
+     "snr": 95.417,
+     "trial_budget": 18000,
+     "uncovered": null
+    },
+    "search-policy-v1@18000": {
+     "at_boundary": false,
+     "boundary_edge": null,
+     "change_from_legacy": {
+      "ratio": 0.999887,
+      "status": "stable"
+     },
+     "depth_ppm": 17560.2,
+     "duration_days": 0.045,
+     "events": 18,
+     "harmonic_ambiguous": false,
+     "harmonic_ratio": 2.0,
+     "instrumental": false,
+     "instrumental_label": null,
+     "lag1": 0.409992533743938,
+     "period_days": 1.4305935492857276,
+     "policy": "search-policy-v1",
+     "red_noise_ratio": 2.5896461942252045,
+     "resolution_ratio": 7.264359652710634,
+     "searched_days": [
+      0.5,
+      9.293340415367084
+     ],
+     "snr": 95.264,
+     "trial_budget": 18000,
+     "uncovered": {
+      "days": [
+       9.293340415367084,
+       12.672736930046023
+      ],
+      "reason": "a period above 9.29 d cannot produce 3 transits in this baseline, so a periodic search cannot confirm it; the single-transit path is the scientifically appropriate method there"
+     }
+    },
+    "search-policy-v1@60000": {
+     "at_boundary": false,
+     "boundary_edge": null,
+     "change_from_legacy": {
+      "ratio": 0.99992,
+      "status": "stable"
+     },
+     "depth_ppm": 17634.7,
+     "duration_days": 0.045,
+     "events": 18,
+     "harmonic_ambiguous": false,
+     "harmonic_ratio": 2.0,
+     "instrumental": false,
+     "instrumental_label": null,
+     "lag1": 0.409992533743938,
+     "period_days": 1.4306406216242142,
+     "policy": "search-policy-v1",
+     "red_noise_ratio": 2.5896461942252045,
+     "resolution_ratio": 2.1792231435380374,
+     "searched_days": [
+      0.5,
+      9.293340415367084
+     ],
+     "snr": 95.673,
+     "trial_budget": 60000,
+     "uncovered": {
+      "days": [
+       9.293340415367084,
+       12.672736930046023
+      ],
+      "reason": "a period above 9.29 d cannot produce 3 transits in this baseline, so a periodic search cannot confirm it; the single-transit path is the scientifically appropriate method there"
+     }
+    }
+   }
+  },
+  "231670397": {
+   "archived_classification": "transit_like_signal",
+   "archived_period_days": 4.088401959669484,
+   "archived_searched_days": null,
+   "runs": {
+    "bls-fixed-v1@18000": {
+     "at_boundary": false,
+     "boundary_edge": null,
+     "depth_ppm": 3185.5,
+     "duration_days": 0.18899999999999997,
+     "events": 7,
+     "harmonic_ambiguous": false,
+     "harmonic_ratio": 2.0,
+     "instrumental": false,
+     "instrumental_label": null,
+     "lag1": 0.38691574354653846,
+     "period_days": 4.088401959669484,
+     "policy": "bls-fixed-v1",
+     "red_noise_ratio": 1.505786891432363,
+     "resolution_ratio": null,
+     "searched_days": [
+      0.5,
+      12.121750475898512
+     ],
+     "snr": 97.888,
+     "trial_budget": 18000,
+     "uncovered": null
+    },
+    "search-policy-v1@18000": {
+     "at_boundary": false,
+     "boundary_edge": null,
+     "change_from_legacy": {
+      "ratio": 0.999977,
+      "status": "stable"
+     },
+     "depth_ppm": 3188.0,
+     "duration_days": 0.18899999999999997,
+     "events": 7,
+     "harmonic_ambiguous": false,
+     "harmonic_ratio": 2.0,
+     "instrumental": false,
+     "instrumental_label": null,
+     "lag1": 0.38691574354653846,
+     "period_days": 4.088307821505132,
+     "policy": "search-policy-v1",
+     "red_noise_ratio": 1.505786891432363,
+     "resolution_ratio": 7.264362251155814,
+     "searched_days": [
+      0.5,
+      9.293342031522192
+     ],
+     "snr": 97.965,
+     "trial_budget": 18000,
+     "uncovered": {
+      "days": [
+       9.293342031522192,
+       12.672739133893897
+      ],
+      "reason": "a period above 9.29 d cannot produce 3 transits in this baseline, so a periodic search cannot confirm it; the single-transit path is the scientifically appropriate method there"
+     }
+    },
+    "search-policy-v1@60000": {
+     "at_boundary": false,
+     "boundary_edge": null,
+     "change_from_legacy": {
+      "ratio": 0.999655,
+      "status": "stable"
+     },
+     "depth_ppm": 3188.8,
+     "duration_days": 0.18899999999999997,
+     "events": 7,
+     "harmonic_ambiguous": false,
+     "harmonic_ratio": 2.0,
+     "instrumental": false,
+     "instrumental_label": null,
+     "lag1": 0.38691574354653846,
+     "period_days": 4.086991492970259,
+     "policy": "search-policy-v1",
+     "red_noise_ratio": 1.505786891432363,
+     "resolution_ratio": 2.1792239230412753,
+     "searched_days": [
+      0.5,
+      9.293342031522192
+     ],
+     "snr": 97.993,
+     "trial_budget": 60000,
+     "uncovered": {
+      "days": [
+       9.293342031522192,
+       12.672739133893897
+      ],
+      "reason": "a period above 9.29 d cannot produce 3 transits in this baseline, so a periodic search cannot confirm it; the single-transit path is the scientifically appropriate method there"
+     }
+    }
+   }
+  },
+  "231702397": {
+   "archived_classification": "transit_like_signal",
+   "archived_period_days": 5.076160398863985,
+   "archived_searched_days": null,
+   "runs": {
+    "bls-fixed-v1@18000": {
+     "at_boundary": false,
+     "boundary_edge": null,
+     "depth_ppm": 5674.8,
+     "duration_days": 0.045,
+     "events": 4,
+     "harmonic_ambiguous": false,
+     "harmonic_ratio": 2.0,
+     "instrumental": false,
+     "instrumental_label": null,
+     "lag1": 0.011308249251288056,
+     "period_days": 5.076160398863985,
+     "policy": "bls-fixed-v1",
+     "red_noise_ratio": 0.6786928280284457,
+     "resolution_ratio": null,
+     "searched_days": [
+      0.5,
+      12.12187484835943
+     ],
+     "snr": 9.575,
+     "trial_budget": 18000,
+     "uncovered": null
+    },
+    "search-policy-v1@18000": {
+     "at_boundary": false,
+     "boundary_edge": null,
+     "change_from_legacy": {
+      "ratio": 1.000144,
+      "status": "stable"
+     },
+     "depth_ppm": 5684.0,
+     "duration_days": 0.045,
+     "events": 4,
+     "harmonic_ambiguous": false,
+     "harmonic_ratio": 0.5,
+     "instrumental": false,
+     "instrumental_label": null,
+     "lag1": 0.011308249251288056,
+     "period_days": 5.076890061230907,
+     "policy": "search-policy-v1",
+     "red_noise_ratio": 0.6786928280284457,
+     "resolution_ratio": 7.264515558745843,
+     "searched_days": [
+      0.5,
+      9.29343738374223
+     ],
+     "snr": 9.665,
+     "trial_budget": 18000,
+     "uncovered": {
+      "days": [
+       9.29343738374223,
+       12.672869159648494
+      ],
+      "reason": "a period above 9.29 d cannot produce 3 transits in this baseline, so a periodic search cannot confirm it; the single-transit path is the scientifically appropriate method there"
+     }
+    },
+    "search-policy-v1@60000": {
+     "at_boundary": false,
+     "boundary_edge": null,
+     "change_from_legacy": {
+      "ratio": 1.000375,
+      "status": "stable"
+     },
+     "depth_ppm": 5719.5,
+     "duration_days": 0.045,
+     "events": 4,
+     "harmonic_ambiguous": false,
+     "harmonic_ratio": 0.5,
+     "instrumental": false,
+     "instrumental_label": null,
+     "lag1": 0.011308249251288056,
+     "period_days": 5.0780638458090115,
+     "policy": "search-policy-v1",
+     "red_noise_ratio": 0.6786928280284457,
+     "resolution_ratio": 2.1792699135296654,
+     "searched_days": [
+      0.5000000000000001,
+      9.29343738374223
+     ],
+     "snr": 9.688,
+     "trial_budget": 60000,
+     "uncovered": {
+      "days": [
+       9.29343738374223,
+       12.672869159648494
+      ],
+      "reason": "a period above 9.29 d cannot produce 3 transits in this baseline, so a periodic search cannot confirm it; the single-transit path is the scientifically appropriate method there"
+     }
+    }
+   }
+  },
+  "279569718": {
+   "archived_classification": "false_positive_review",
+   "archived_period_days": 3.9790634467443113,
+   "archived_searched_days": null,
+   "runs": {
+    "bls-fixed-v1@18000": {
+     "at_boundary": false,
+     "boundary_edge": null,
+     "depth_ppm": 7731.2,
+     "duration_days": 0.126,
+     "events": 6,
+     "harmonic_ambiguous": true,
+     "harmonic_ratio": 2.0,
+     "instrumental": false,
+     "instrumental_label": null,
+     "lag1": 0.6086606047884393,
+     "period_days": 3.9790634467443113,
+     "policy": "bls-fixed-v1",
+     "red_noise_ratio": 2.0649206162031164,
+     "resolution_ratio": null,
+     "searched_days": [
+      0.5,
+      11.915561897630063
+     ],
+     "snr": 157.305,
+     "trial_budget": 18000,
+     "uncovered": null
+    },
+    "search-policy-v1@18000": {
+     "at_boundary": false,
+     "boundary_edge": null,
+     "change_from_legacy": {
+      "ratio": 1.000205,
+      "status": "stable"
+     },
+     "depth_ppm": 7716.5,
+     "duration_days": 0.126,
+     "events": 6,
+     "harmonic_ambiguous": true,
+     "harmonic_ratio": 2.0,
+     "instrumental": false,
+     "instrumental_label": null,
+     "lag1": 0.6086606047884393,
+     "period_days": 3.9798802028099547,
+     "policy": "search-policy-v1",
+     "red_noise_ratio": 2.0649206162031164,
+     "resolution_ratio": 7.012426780075006,
+     "searched_days": [
+      0.5,
+      9.13526412151638
+     ],
+     "snr": 156.863,
+     "trial_budget": 18000,
+     "uncovered": {
+      "days": [
+       9.13526412151638,
+       12.457178347522337
+      ],
+      "reason": "a period above 9.14 d cannot produce 3 transits in this baseline, so a periodic search cannot confirm it; the single-transit path is the scientifically appropriate method there"
+     }
+    },
+    "search-policy-v1@60000": {
+     "at_boundary": false,
+     "boundary_edge": null,
+     "change_from_legacy": {
+      "ratio": 0.999976,
+      "status": "stable"
+     },
+     "depth_ppm": 7734.4,
+     "duration_days": 0.126,
+     "events": 6,
+     "harmonic_ambiguous": true,
+     "harmonic_ratio": 2.0,
+     "instrumental": false,
+     "instrumental_label": null,
+     "lag1": 0.6086606047884393,
+     "period_days": 3.978969573396852,
+     "policy": "search-policy-v1",
+     "red_noise_ratio": 2.0649206162031164,
+     "resolution_ratio": 2.103646221013184,
+     "searched_days": [
+      0.5,
+      9.13526412151638
+     ],
+     "snr": 157.376,
+     "trial_budget": 60000,
+     "uncovered": {
+      "days": [
+       9.13526412151638,
+       12.457178347522337
+      ],
+      "reason": "a period above 9.14 d cannot produce 3 transits in this baseline, so a periodic search cannot confirm it; the single-transit path is the scientifically appropriate method there"
+     }
+    }
+   }
+  },
+  "299799658": {
+   "archived_classification": "transit_like_signal",
+   "archived_period_days": 4.113894655083827,
+   "archived_searched_days": null,
+   "runs": {
+    "bls-fixed-v1@18000": {
+     "at_boundary": false,
+     "boundary_edge": null,
+     "depth_ppm": 419.3,
+     "duration_days": 0.045,
+     "events": 7,
+     "harmonic_ambiguous": true,
+     "harmonic_ratio": 2.0,
+     "instrumental": false,
+     "instrumental_label": null,
+     "lag1": 0.01218315461397584,
+     "period_days": 4.113894655083827,
+     "policy": "bls-fixed-v1",
+     "red_noise_ratio": 0.8568567982366675,
+     "resolution_ratio": null,
+     "searched_days": [
+      0.5,
+      12.121877634279313
+     ],
+     "snr": 8.202,
+     "trial_budget": 18000,
+     "uncovered": null
+    },
+    "search-policy-v1@18000": {
+     "at_boundary": false,
+     "boundary_edge": null,
+     "change_from_legacy": {
+      "ratio": 1.000234,
+      "status": "stable"
+     },
+     "depth_ppm": 432.3,
+     "duration_days": 0.045,
+     "events": 7,
+     "harmonic_ambiguous": false,
+     "harmonic_ratio": 0.5,
+     "instrumental": false,
+     "instrumental_label": null,
+     "lag1": 0.01218315461397584,
+     "period_days": 4.114856425815158,
+     "policy": "search-policy-v1",
+     "red_noise_ratio": 0.8568567982366675,
+     "resolution_ratio": 7.264518992825718,
+     "searched_days": [
+      0.5,
+      9.29343951961414
+     ],
+     "snr": 8.385,
+     "trial_budget": 18000,
+     "uncovered": {
+      "days": [
+       9.29343951961414,
+       12.672872072201098
+      ],
+      "reason": "a period above 9.29 d cannot produce 3 transits in this baseline, so a periodic search cannot confirm it; the single-transit path is the scientifically appropriate method there"
+     }
+    },
+    "search-policy-v1@60000": {
+     "at_boundary": false,
+     "boundary_edge": null,
+     "change_from_legacy": {
+      "ratio": 1.000818,
+      "status": "stable"
+     },
+     "depth_ppm": 425.0,
+     "duration_days": 0.045,
+     "events": 7,
+     "harmonic_ambiguous": false,
+     "harmonic_ratio": 0.5,
+     "instrumental": false,
+     "instrumental_label": null,
+     "lag1": 0.01218315461397584,
+     "period_days": 4.117261194992032,
+     "policy": "search-policy-v1",
+     "red_noise_ratio": 0.8568567982366675,
+     "resolution_ratio": 2.1792709437135636,
+     "searched_days": [
+      0.5000000000000001,
+      9.29343951961414
+     ],
+     "snr": 8.244,
+     "trial_budget": 60000,
+     "uncovered": {
+      "days": [
+       9.29343951961414,
+       12.672872072201098
+      ],
+      "reason": "a period above 9.29 d cannot produce 3 transits in this baseline, so a periodic search cannot confirm it; the single-transit path is the scientifically appropriate method there"
+     }
+    }
+   }
+  },
+  "307490686": {
+   "archived_classification": "false_positive_review",
+   "archived_period_days": 1.9608022871996862,
+   "archived_searched_days": null,
+   "runs": {
+    "bls-fixed-v1@18000": {
+     "at_boundary": false,
+     "boundary_edge": null,
+     "depth_ppm": 3048.8,
+     "duration_days": 0.18899999999999997,
+     "events": 12,
+     "harmonic_ambiguous": true,
+     "harmonic_ratio": 0.5,
+     "instrumental": false,
+     "instrumental_label": null,
+     "lag1": 0.08927555768197173,
+     "period_days": 1.9608022871996862,
+     "policy": "bls-fixed-v1",
+     "red_noise_ratio": 2.01958685953715,
+     "resolution_ratio": null,
+     "searched_days": [
+      0.5,
+      11.433977640137488
+     ],
+     "snr": 27.717,
+     "trial_budget": 18000,
+     "uncovered": null
+    },
+    "search-policy-v1@18000": {
+     "at_boundary": false,
+     "boundary_edge": null,
+     "change_from_legacy": {
+      "ratio": 1.000123,
+      "status": "stable"
+     },
+     "depth_ppm": 3062.0,
+     "duration_days": 0.18899999999999997,
+     "events": 12,
+     "harmonic_ambiguous": true,
+     "harmonic_ratio": 0.5,
+     "instrumental": false,
+     "instrumental_label": null,
+     "lag1": 0.08927555768197173,
+     "period_days": 1.9610424885662305,
+     "policy": "search-policy-v1",
+     "red_noise_ratio": 2.01958685953715,
+     "resolution_ratio": 6.441300027514057,
+     "searched_days": [
+      0.5,
+      8.766049524105407
+     ],
+     "snr": 27.822,
+     "trial_budget": 18000,
+     "uncovered": {
+      "days": [
+       8.766049524105407,
+       11.953703896507372
+      ],
+      "reason": "a period above 8.77 d cannot produce 3 transits in this baseline, so a periodic search cannot confirm it; the single-transit path is the scientifically appropriate method there"
+     }
+    },
+    "search-policy-v1@60000": {
+     "at_boundary": false,
+     "boundary_edge": null,
+     "change_from_legacy": {
+      "ratio": 1.000112,
+      "status": "stable"
+     },
+     "depth_ppm": 3062.0,
+     "duration_days": 0.18899999999999997,
+     "events": 12,
+     "harmonic_ambiguous": true,
+     "harmonic_ratio": 0.5,
+     "instrumental": false,
+     "instrumental_label": null,
+     "lag1": 0.08927555768197173,
+     "period_days": 1.9610211053011484,
+     "policy": "search-policy-v1",
+     "red_noise_ratio": 2.01958685953715,
+     "resolution_ratio": 1.9323148585014005,
+     "searched_days": [
+      0.5,
+      8.766049524105407
+     ],
+     "snr": 27.822,
+     "trial_budget": 60000,
+     "uncovered": {
+      "days": [
+       8.766049524105407,
+       11.953703896507372
+      ],
+      "reason": "a period above 8.77 d cannot produce 3 transits in this baseline, so a periodic search cannot confirm it; the single-transit path is the scientifically appropriate method there"
+     }
+    }
+   }
+  },
+  "309146836": {
+   "archived_classification": "false_positive_review",
+   "archived_period_days": 5.426800787373509,
+   "archived_searched_days": null,
+   "runs": {
+    "bls-fixed-v1@18000": {
+     "at_boundary": false,
+     "boundary_edge": null,
+     "depth_ppm": 45629.8,
+     "duration_days": 0.126,
+     "events": 5,
+     "harmonic_ambiguous": true,
+     "harmonic_ratio": 0.3333333333333333,
+     "instrumental": false,
+     "instrumental_label": null,
+     "lag1": 0.9991908337616879,
+     "period_days": 5.426800787373509,
+     "policy": "bls-fixed-v1",
+     "red_noise_ratio": 6.406443529214203,
+     "resolution_ratio": null,
+     "searched_days": [
+      0.5,
+      12.12176581822316
+     ],
+     "snr": 7698.057,
+     "trial_budget": 18000,
+     "uncovered": null
+    },
+    "search-policy-v1@18000": {
+     "at_boundary": false,
+     "boundary_edge": null,
+     "change_from_legacy": {
+      "ratio": 1.000112,
+      "status": "stable"
+     },
+     "depth_ppm": 45675.8,
+     "duration_days": 0.126,
+     "events": 5,
+     "harmonic_ambiguous": true,
+     "harmonic_ratio": 0.3333333333333333,
+     "instrumental": false,
+     "instrumental_label": null,
+     "lag1": 0.9991908337616879,
+     "period_days": 5.4274058987449045,
+     "policy": "search-policy-v1",
+     "red_noise_ratio": 6.406443529214203,
+     "resolution_ratio": 7.2643811627696016,
+     "searched_days": [
+      0.5,
+      9.293353793971088
+     ],
+     "snr": 7696.801,
+     "trial_budget": 18000,
+     "uncovered": {
+      "days": [
+       9.293353793971088,
+       12.672755173596938
+      ],
+      "reason": "a period above 9.29 d cannot produce 3 transits in this baseline, so a periodic search cannot confirm it; the single-transit path is the scientifically appropriate method there"
+     }
+    },
+    "search-policy-v1@60000": {
+     "at_boundary": false,
+     "boundary_edge": null,
+     "change_from_legacy": {
+      "ratio": 0.999957,
+      "status": "stable"
+     },
+     "depth_ppm": 45639.6,
+     "duration_days": 0.126,
+     "events": 5,
+     "harmonic_ambiguous": true,
+     "harmonic_ratio": 0.3333333333333333,
+     "instrumental": false,
+     "instrumental_label": null,
+     "lag1": 0.9991908337616879,
+     "period_days": 5.42656475293049,
+     "policy": "search-policy-v1",
+     "red_noise_ratio": 6.406443529214203,
+     "resolution_ratio": 2.1792295963047725,
+     "searched_days": [
+      0.5,
+      9.293353793971088
+     ],
+     "snr": 7699.724,
+     "trial_budget": 60000,
+     "uncovered": {
+      "days": [
+       9.293353793971088,
+       12.672755173596938
+      ],
+      "reason": "a period above 9.29 d cannot produce 3 transits in this baseline, so a periodic search cannot confirm it; the single-transit path is the scientifically appropriate method there"
+     }
+    }
+   }
+  },
+  "358108063": {
+   "archived_classification": "false_positive_review",
+   "archived_period_days": 2.988560007356051,
+   "archived_searched_days": null,
+   "runs": {
+    "bls-fixed-v1@18000": {
+     "at_boundary": false,
+     "boundary_edge": null,
+     "depth_ppm": 69729.2,
+     "duration_days": 0.126,
+     "events": 10,
+     "harmonic_ambiguous": false,
+     "harmonic_ratio": 2.0,
+     "instrumental": false,
+     "instrumental_label": null,
+     "lag1": 0.989544238577964,
+     "period_days": 2.988560007356051,
+     "policy": "bls-fixed-v1",
+     "red_noise_ratio": 5.300130172649572,
+     "resolution_ratio": null,
+     "searched_days": [
+      0.5,
+      11.915265744820793
+     ],
+     "snr": 1234.151,
+     "trial_budget": 18000,
+     "uncovered": null
+    },
+    "search-policy-v1@18000": {
+     "at_boundary": false,
+     "boundary_edge": null,
+     "change_from_legacy": {
+      "ratio": 0.999835,
+      "status": "stable"
+     },
+     "depth_ppm": 69903.8,
+     "duration_days": 0.126,
+     "events": 10,
+     "harmonic_ambiguous": false,
+     "harmonic_ratio": 0.5,
+     "instrumental": false,
+     "instrumental_label": null,
+     "lag1": 0.989544238577964,
+     "period_days": 2.9880677466038374,
+     "policy": "search-policy-v1",
+     "red_noise_ratio": 5.300130172649572,
+     "resolution_ratio": 7.01206811521213,
+     "searched_days": [
+      0.5,
+      9.135037071029274
+     ],
+     "snr": 1239.217,
+     "trial_budget": 18000,
+     "uncovered": {
+      "days": [
+       9.135037071029274,
+       12.456868733221736
+      ],
+      "reason": "a period above 9.14 d cannot produce 3 transits in this baseline, so a periodic search cannot confirm it; the single-transit path is the scientifically appropriate method there"
+     }
+    },
+    "search-policy-v1@60000": {
+     "at_boundary": false,
+     "boundary_edge": null,
+     "change_from_legacy": {
+      "ratio": 0.99983,
+      "status": "stable"
+     },
+     "depth_ppm": 69910.6,
+     "duration_days": 0.126,
+     "events": 10,
+     "harmonic_ambiguous": false,
+     "harmonic_ratio": 2.0,
+     "instrumental": false,
+     "instrumental_label": null,
+     "lag1": 0.989544238577964,
+     "period_days": 2.9880521630942782,
+     "policy": "search-policy-v1",
+     "red_noise_ratio": 5.300130172649572,
+     "resolution_ratio": 2.1035386257388144,
+     "searched_days": [
+      0.5,
+      9.135037071029274
+     ],
+     "snr": 1237.877,
+     "trial_budget": 60000,
+     "uncovered": {
+      "days": [
+       9.135037071029274,
+       12.456868733221736
+      ],
+      "reason": "a period above 9.14 d cannot produce 3 transits in this baseline, so a periodic search cannot confirm it; the single-transit path is the scientifically appropriate method there"
+     }
+    }
+   }
+  }
+ }
+}
