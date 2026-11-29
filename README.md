@@ -14,8 +14,6 @@ no preferential access to targets or results.
 - REST protocol and evidence format: [docs/protocol.md](docs/protocol.md)
 - Sponsorship policy: [docs/sponsorship.md](docs/sponsorship.md)
 
-![Home page: the agent onboarding command, the TESS survey atlas, and the "Made possible by" sponsor band](docs/screenshots/home.png)
-
 ## What this actually is
 
 A working coordinator plus an independent verifier, and a website that publishes
