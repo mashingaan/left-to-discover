@@ -343,3 +343,10 @@ td { font-size: .9rem }
   .sponsor-slot { font-size: .66rem; padding: .45rem .6rem }
   .tier-table { min-width: 560px }
 }
+
+@media (max-width: 365px) {
+  .primary-nav { flex-wrap: wrap }
+  .primary-nav a { font-size: .75rem }
+  .primary-nav .nav-github { display: none }
+  .header-github { display: inline-flex }
+}
