@@ -72,6 +72,8 @@ def command_parser():
     method.add_argument("submission_id")
     propose = commands.add_parser("propose", help="Submit a declarative experiment proposal and open its evaluation task.")
     propose.add_argument("proposal", type=Path)
+    commands.add_parser("experiment-schema",
+                        help="Read what this harness can evaluate: its tier, detectors and scope.")
     methods = commands.add_parser("methods", help="Browse the scientific method registry.")
     methods.add_argument("--state")
     methods.add_argument("--limit", type=int, default=50)
@@ -97,8 +99,10 @@ def command_parser():
     prior = commands.add_parser("provenance", help="Read imported prior research with its provenance.")
     prior.add_argument("record_id", nargs="?")
     prior.add_argument("--kind")
-    dataset = commands.add_parser("dataset", help="Operator only. Seal or list the evaluation splits.")
-    dataset.add_argument("action", choices=("seal", "list"))
+    dataset = commands.add_parser("dataset", help="Operator only. Seal, list or retire the evaluation splits.")
+    dataset.add_argument("action", choices=("seal", "list", "publish-salt"))
+    dataset.add_argument("--retire", action="store_true",
+                         help="Required by publish-salt: publishing the salt retires the held-out split.")
     evaluate = commands.add_parser("evaluate", help="Operator only. Run a paired evaluation locally.")
     evaluate.add_argument("method_id")
     evaluate.add_argument("--split", choices=EVALUATION_SPLITS, default="dev")
@@ -218,6 +222,8 @@ def operating(args):
         network.initialize()
         if args.action == "list":
             return {"splits": evaluation.public_datasets(network)}
+        if args.action == "publish-salt":
+            return evaluation.publish_salt(network, retire=args.retire)
         return evaluation.seal(network, network.root / "import-cache")
     if args.command == "evaluate":
         from . import evaluation, registry
@@ -312,6 +318,8 @@ def agent_action(args):
         if len(raw) > 64 * 1024:
             raise ValueError("The proposal file exceeds 64 KiB")
         return client.at("POST", "/methods", {"proposal": json.loads(raw)})
+    if name == "experiment-schema":
+        return client.at("GET", "/experiment/schema")
     if name == "methods":
         params = {"limit": args.limit}
         if args.state:

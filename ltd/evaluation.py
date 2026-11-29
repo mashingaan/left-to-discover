@@ -174,6 +174,60 @@ def seal(store, cache, salt=None):
     return {"commitment": commitment, "splits": rows, "held_out_file": str(private)}
 
 
+SALT_PUBLICATION = "collective/held-out-public.json"
+
+
+def salt_reproduces(salt, commitment):
+    """Recompute the split allocation from a salt and check it against the commitment.
+
+    The commitment is a digest over every split's TIC list, so this needs no
+    photometry and no database: it is the check anyone can run once the salt is
+    published.
+    """
+    allocation = allocate(salt)
+    rebuilt = {split: [target["tic"] for target in targets]
+               for split, targets in allocation.items()}
+    return archive.digest(db.canonical(rebuilt)) == commitment
+
+
+def publish_salt(store, retire=False):
+    """Publish the held-out salt so a sealed evaluation can be checked by anyone.
+
+    While an evaluation is open the salt stays private, which is what makes the
+    held-out split held out. Once the cohort is retired, publishing it is what
+    makes the number reproducible: without it, only the operator can ever confirm
+    that the published splits came from the committed allocation, and losing the
+    private file would destroy the evidence permanently.
+
+    Retirement is explicit. This refuses to run without it, so a salt cannot leak
+    from a routine call.
+    """
+    if not retire:
+        raise ValueError("Publishing the held-out salt retires the cohort; pass retire=True to confirm")
+    private = store.root / HOLDOUT_FILE
+    if not private.exists():
+        raise ValueError("No sealed held-out record exists for this coordinator")
+    sealed = json.loads(private.read_bytes())
+    salt, commitment = sealed.get("salt"), sealed.get("commitment")
+    if not salt or not commitment:
+        raise ValueError("The sealed held-out record is incomplete")
+    if not salt_reproduces(salt, commitment):
+        raise ValueError("The stored salt does not reproduce the committed allocation")
+    allocation = allocate(salt)
+    public = {"version": SPLIT_VERSION, "commitment": commitment, "salt": salt,
+              "published": archive.now_iso(),
+              "splits": {split: [target["tic"] for target in targets]
+                         for split, targets in allocation.items()},
+              "verification": "salt_reproduces(salt, commitment) is True",
+              "note": ("The held-out split is retired. Any sealed evaluation can now be "
+                       "reproduced by recomputing allocate(salt) and comparing the TIC lists.")}
+    destination = store.root / SALT_PUBLICATION
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    destination.write_bytes(db.canonical(public))
+    return {"commitment": commitment, "path": str(destination),
+            "reproducible": True, "splits": {split: len(items) for split, items in public["splits"].items()}}
+
+
 def dataset(store, split):
     with store.engine.connect() as conn:
         rows = conn.execute(db.datasets.select().where(db.datasets.c.split == split)).mappings().all()

@@ -46,6 +46,13 @@ measured numbers and evidence hashes are in
 [docs/collective-intelligence.md](docs/collective-intelligence.md). No
 methodological improvement has been demonstrated yet.
 
+That layer tunes the reference pipeline: it can change how the search is
+configured and can choose between two box-template detectors, and it cannot host
+a genuinely different algorithm. The interface for executable, versioned,
+sandboxed methods is specified in
+[docs/phase0/method-registry.md](docs/phase0/method-registry.md) and is not
+implemented.
+
 A recovered signal is not an exoplanet. The site distinguishes:
 
 | Label | Meaning |

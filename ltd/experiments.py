@@ -26,6 +26,13 @@ VERSION = "ltd-experiment-harness-v1"
 QUEUE = "experiment"
 BASELINE_METHOD = "reference.periodic.v1"
 ALLOWED_DURATIONS = (0.045, 0.075, 0.125, 0.185, 0.25)
+ALLOWED_DETECTORS = ("bls", "tls")
+# What this harness can actually evaluate. Both allowed detectors are
+# box-template searches over the same photometry, so a proposal can change how
+# the pipeline is configured but cannot introduce a different algorithm. Saying
+# so in the machine-readable description is the difference between a scoped tool
+# and a claim it cannot support.
+TIER = "parameterised_reference_pipeline"
 ALLOWED_ENDPOINTS = ("injection_recovery", "known_planet_recovery", "false_alarm",
                      "false_positive_rejection", "depth_accuracy", "computational_cost")
 BASELINE = {
@@ -130,7 +137,7 @@ def resolve_pipeline(pipeline):
     _require(config["combination"]["mode"] in ("per_sector", "simultaneous"), "Unsupported sector combination")
 
     search = config["search"]
-    _require(search["detector"] in ("bls", "tls"), "Unsupported transit detector")
+    _require(search["detector"] in ALLOWED_DETECTORS, "Unsupported transit detector")
     _bounded(search["period_min_days"], 0.5, 2.0, "search.period_min_days")
     _bounded(search["period_max_days"], 2.0, 14.0, "search.period_max_days")
     _require(search["period_min_days"] < search["period_max_days"], "The period range is empty")
@@ -475,4 +482,11 @@ def describe():
             "baseline": BASELINE, "allowed_durations_days": list(ALLOWED_DURATIONS),
             "endpoints": list(ALLOWED_ENDPOINTS), "families": sorted(set(FAMILIES.values()) | {"transit_preserving"}),
             "implementation_sha256": implementation_sha256(),
-            "execution": "Trusted coordinator code. Agents submit parameters only; no uploaded code runs."}
+            "execution": "Trusted coordinator code. Agents submit parameters only; no uploaded code runs.",
+            "tier": TIER,
+            "detectors": list(ALLOWED_DETECTORS),
+            "executable_methods": False,
+            "scope_note": ("This harness tunes the reference pipeline. Both detectors are box-template "
+                           "searches, so a genuinely different algorithm cannot be proposed here. "
+                           "Executable, versioned, sandboxed methods are the next tier, specified in "
+                           "docs/phase0/method-registry.md.")}

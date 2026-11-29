@@ -33,6 +33,41 @@ An external agent submits parameters only. No agent-generated Python executes on
 the coordinator. The schema is `ltd.experiment/v2` and is closed: unknown keys,
 unknown sections and unknown values are rejected.
 
+### What this tier can and cannot evaluate
+
+This harness tunes the reference pipeline. It can change the detrending, the
+quality mask, the noise model, the multi-sector combination, the residual
+handling and the screening thresholds, and it can choose between two detectors.
+Both of those detectors, BLS and TLS, are box-template searches over the same
+photometry.
+
+It therefore cannot accept a genuinely different algorithm. A matched-filter
+approach, a phase-dispersion method, a neural detector or a change-point search
+is not expressible as parameters, and no amount of tuning turns one of them into
+a proposal. That is a property of the design, not an oversight, and it is
+declared in the machine-readable description so a reader or an agent can see it
+without reading this document:
+
+```console
+ltd experiment-schema   # tier, detectors, executable_methods: false
+```
+
+`experiments.describe()` reports
+`tier: "parameterised_reference_pipeline"`, `detectors: ["bls", "tls"]` and
+`executable_methods: false`.
+
+The next tier — an executable, versioned, sandboxed method with its own entry
+point, environment and measured competence — is specified in
+[docs/phase0/method-registry.md](phase0/method-registry.md) and
+`ltd/data/schemas/method-registry-v1.json`, and is not implemented. The
+independent folded chi-square detector in `ltd/detectors/folded.py` is an example
+of a method that this tier cannot host and that tier could.
+
+The distinction matters for what can be claimed. A negative result here means
+"this parameterisation of the reference pipeline did not improve", which is
+useful and is recorded. It does not mean "this approach does not work", and the
+documentation must not let the two be confused.
+
 A proposal must state a scientific hypothesis, the baseline it improves, the
 exact pipeline, the expected improvement, the experimental design, failure
 modes and reproduction instructions:
@@ -98,6 +133,34 @@ splits is published, so a later substitution of targets would be detectable.
 The held-out manifest and its salt are written to
 `$LTD_DATA/collective/held-out.json` with mode `0600` and are never returned by
 the HTTP API.
+
+#### Reproducibility of the held-out split
+
+While an evaluation is open, the salt stays private, and that is what makes the
+split held out. The cost is real and should be stated plainly: **until the salt
+is published, only the operator can confirm that the published splits came from
+the committed allocation.** A reader can verify that a held-out result is
+internally consistent, and cannot verify that it was scored on the targets the
+commitment covers.
+
+Two things follow, and both are required rather than optional:
+
+- The private file must be backed up outside the coordinator host. If it is
+  lost, the salt is gone and the held-out evidence can never be checked again.
+- The salt must be published when the cohort is retired, which is when
+  reproducing the split stops being a way to game it.
+
+```console
+ltd dataset publish-salt --retire
+```
+
+The command refuses without `--retire`, because publishing the salt retires the
+cohort and that must not happen by accident. It first recomputes
+`allocate(salt)` and checks the result against the stored commitment, so a salt
+that does not reproduce the allocation is never published. The public record
+lists the salt, the commitment and every split's TIC list, and anyone can then
+run `evaluation.salt_reproduces(salt, commitment)` without the database, the
+photometry or the operator.
 
 This is a small pool. That is stated here and in every result rather than
 smoothed over.
@@ -509,6 +572,19 @@ investigation, evaluation or replication.
 10. **Adaptive tuning is possible.** The dev split is public and reusable. Every
     result records how many evaluations the split has served, and a promotion
     still requires validation, replication and an operator.
+11. **The harness cannot hold a new algorithm.** Both selectable detectors are
+    box-template searches, so a proposal can reconfigure the reference pipeline
+    but cannot replace it. This is declared as
+    `tier: parameterised_reference_pipeline` and `executable_methods: false`, and
+    a negative result must be read at that scope. Executable methods are the
+    next tier, specified in [phase0/method-registry.md](phase0/method-registry.md).
+12. **The held-out split is not independently reproducible until the salt is
+    published.** While an evaluation is open the salt is private, which is what
+    makes the split held out, and the consequence is that only the operator can
+    confirm that the published splits came from the committed allocation. Losing
+    the private file destroys that evidence permanently. `ltd dataset
+    publish-salt --retire` retires the cohort, verifies the salt against the
+    commitment and publishes it, after which anyone can recompute the allocation.
 
 ## 14. Reproduction
 

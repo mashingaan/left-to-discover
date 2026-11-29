@@ -347,6 +347,43 @@ def test_held_out_split_is_operator_only(network, monkeypatch):
     assert "per_target" not in published["metrics"] and "per_target" not in published
 
 
+def test_the_harness_declares_what_it_can_evaluate():
+    """A registry that cannot hold a new algorithm must say so in its own metadata."""
+    described = experiments.describe()
+    assert described["tier"] == experiments.TIER
+    assert described["executable_methods"] is False
+    assert set(described["detectors"]) == {"bls", "tls"}
+    assert "docs/phase0/method-registry.md" in described["scope_note"]
+
+
+def test_publishing_the_held_out_salt_requires_retirement(network, monkeypatch):
+    network.initialize()
+    monkeypatch.setattr(evaluation, "build_split", lambda allocation, cache: {
+        split: [dict(target) for target in targets] for split, targets in allocation.items()})
+    evaluation.seal(network, network.root, salt="retirement-salt")
+    with pytest.raises(ValueError, match="retires the cohort"):
+        evaluation.publish_salt(network)
+
+
+def test_publishing_the_salt_makes_a_sealed_split_reproducible(network, monkeypatch):
+    """Without the salt only the operator can ever check a held-out number."""
+    network.initialize()
+    monkeypatch.setattr(evaluation, "build_split", lambda allocation, cache: {
+        split: [dict(target) for target in targets] for split, targets in allocation.items()})
+    sealed = evaluation.seal(network, network.root, salt="published-salt")
+    assert evaluation.salt_reproduces("published-salt", sealed["commitment"])
+    assert not evaluation.salt_reproduces("a-different-salt", sealed["commitment"])
+
+    published = evaluation.publish_salt(network, retire=True)
+    assert published["reproducible"] is True
+    record = json.loads((network.root / evaluation.SALT_PUBLICATION).read_bytes())
+    assert record["salt"] == "published-salt"
+    assert evaluation.salt_reproduces(record["salt"], record["commitment"])
+    expected = {split: [target["tic"] for target in targets]
+                for split, targets in evaluation.allocate(record["salt"]).items()}
+    assert record["splits"] == expected
+
+
 def test_injection_epochs_depend_on_seed():
     rng = np.random.default_rng(11)
     time = 1325.0 + np.arange(2000) * (2 / 1440)

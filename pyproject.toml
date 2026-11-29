@@ -36,8 +36,10 @@ namespaces = false
 "share/left-to-discover" = ["pyproject.toml", "README.md", "LICENSE", "Dockerfile", "compose.yaml"]
 "share/left-to-discover/docs" = ["docs/methodology.md", "docs/protocol.md", "docs/pilot.md",
                                  "docs/control-study.md", "docs/sponsorship.md",
-                                 "docs/collective-intelligence.md"]
-"share/left-to-discover/scripts" = ["scripts/control_study.py"]
+                                 "docs/calibration.md", "docs/verification-terms.md",
+                                 "docs/collective-intelligence.md",
+                                 "docs/phase0/method-registry.md"]
+"share/left-to-discover/scripts" = ["scripts/control_study.py", "scripts/screen_calibration.py"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

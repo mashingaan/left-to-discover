@@ -59,11 +59,24 @@ configuration and run against target-split datasets of real TESS photometry.
 
 Three splits are drawn once from the published control study by salted hash and
 committed together: development and validation are public, held-out is
-operator-controlled. Synthetic boxes are injected into genuine photometry before
-detrending, and known transits on planet hosts are masked first. Every endpoint
-is measured for the reference and the proposal on the same bytes: injection
-recovery, known-planet recovery, false alarms on quiet controls, false-positive
-rejection on catalogued binaries, depth distortion, cost and robustness.
+operator-controlled. The held-out salt is published only when the cohort is
+retired (`ltd dataset publish-salt --retire`), so until then a reader cannot
+confirm that the published splits came from the committed allocation; the
+private file must be backed up, because losing it destroys the evidence.
+Synthetic boxes are injected into genuine photometry before detrending, and
+known transits on planet hosts are masked first. Every endpoint is measured for
+the reference and the proposal on the same bytes: injection recovery,
+known-planet recovery, false alarms on quiet controls, false-positive rejection
+on catalogued binaries, depth distortion, cost and robustness.
+
+This harness tunes the reference pipeline. Both detectors it can select, BLS and
+TLS, are box-template searches, so a genuinely different algorithm is not
+expressible as a proposal. `experiments.describe()` reports that scope as
+`tier: parameterised_reference_pipeline` and `executable_methods: false`. The
+interface for executable, versioned, sandboxed methods is specified in
+[phase0/method-registry.md](phase0/method-registry.md) and is not implemented. A
+negative result here therefore means that this parameterisation did not improve,
+not that the underlying approach does not work.
 
 Recovery never decides a verdict on its own. Target-level cluster bootstrap
 intervals, an exact McNemar test on discordant pairs and Holm adjustment across
