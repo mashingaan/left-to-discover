@@ -354,7 +354,6 @@ def test_admin_cookie_is_not_the_token(network, monkeypatch):
 
 
 def test_expired_placement_never_renders(network):
-    config = payable_config()
     waived = sponsorship.parse({**json.loads(sponsorship.DEFAULT_CONFIG.read_text(encoding="utf-8")),
                                 "rules": {"require_verified_payment": False}})
     sponsor_id = sponsors.create(network, waived, name="Gone", url="https://example.org", tier="backer")

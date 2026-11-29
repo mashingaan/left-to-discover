@@ -12,7 +12,6 @@ from hashlib import sha256
 
 from fastapi import APIRouter, Request
 from fastapi.responses import HTMLResponse, RedirectResponse, Response
-from sqlalchemy import select
 
 from . import sponsorship, sponsors, store as db
 

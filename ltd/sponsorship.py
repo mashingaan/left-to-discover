@@ -458,10 +458,13 @@ def _tron_observed(endpoint, txid):
     transfers = body.get("trc20TransferInfo") or []
     if transfers:
         transfer = transfers[0]
-        amount = transfer.get("amount_str") or transfer.get("amount") or "0"
-        decimals = int(transfer.get("decimals") or 6)
+        if transfer.get("amount_str"):
+            # TronScan reports amount_str already scaled to token units.
+            units, scale = Decimal(str(transfer["amount_str"])), 0
+        else:
+            units, scale = Decimal(str(transfer.get("amount") or "0")), int(transfer.get("decimals") or 6)
         return Observed(recipient=transfer.get("to_address"), contract=transfer.get("contract_address"),
-                        units=Decimal(str(amount)), decimals=0,
+                        units=units, decimals=scale,
                         confirmations=None, finalized=bool(body.get("confirmed")),
                         block=body.get("block"), sender=transfer.get("from_address"))
     data = body.get("contractData") or {}
