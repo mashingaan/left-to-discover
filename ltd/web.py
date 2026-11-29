@@ -50,6 +50,7 @@ LABELS = {
     "previously_known_signal": "Previously known signal",
     "catalogued_false_positive": "Catalogued false positive",
     "false_positive_review": "False-positive review",
+    "catalogue_unavailable": "Catalogue unavailable",
     "follow_up_required": "Follow-up required",
     "reproduced_transit_signal": "Transit-like signal reproduced",
     "ephemeris_not_reproduced": "Ephemeris not reproduced",
@@ -79,6 +80,7 @@ PUBLIC_RESULT_LABELS = {
     "ephemeris_not_reproduced": "Repeat check did not match",
     "signal_not_reproduced": "Repeat check did not match",
     "false_positive_review": "Checking other causes of a signal",
+    "catalogue_unavailable": "Waiting on a catalogue check",
 }
 NAV = (("Stars", "/targets"), ("Results", "/results"), ("Sky map", "/sky"),
        ("Activity", "/activity"), ("Methods", "/programs"), ("Support", "/support"))

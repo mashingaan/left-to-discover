@@ -26,6 +26,14 @@ QLP = re.compile(r"hlsp_qlp_tess_ffi_s(\d{4})-(\d{16})_tess_v01_llc\.fits")
 ARCHIVE_SUFFIXES = (".stsci.edu", ".caltech.edu", ".uni-heidelberg.de", ".amazonaws.com")
 LIMIT = 32 * 1024 * 1024
 ATTEMPTS = 3
+# A catalogue snapshot is the exact bytes a query returned, with the version
+# that defines the labelling. Archived reports keep the version they were made
+# with; a new version is a new label, never a rewrite of an old one.
+CATALOGUE_SNAPSHOT_VERSION = "catalogue-snapshot-v1"
+CATALOGUE_SOURCES = ("confirmed", "toi", "eb", "exofop", "gaia", "literature")
+# The catalogues that could have identified a signal. If one of these did not
+# answer, absence of a match is not evidence of novelty.
+NOVELTY_SOURCES = ("confirmed", "toi", "eb", "exofop")
 # Statuses where the archive is asking for patience rather than reporting a fault.
 RETRY_STATUS = (429, 500, 502, 503, 504)
 
@@ -220,8 +228,43 @@ def catalogs(tic, ra, dec, cache):
         pending["eb"] = pool.submit(collect, EB, lambda: binary_catalog(tic, cache))
         pending["exofop"] = pool.submit(collect, EXOFOP, lambda: community_catalog(tic, cache))
         results = {name: task.result() for name, task in pending.items()}
-    results["literature"] = {"status": "manual_review", "source": "https://ui.adsabs.harvard.edu/"}
-    return results
+    results["literature"] = {"status": "not_queried", "source": "https://ui.adsabs.harvard.edu/"}
+    return snapshot(results)
+
+
+def snapshot(results):
+    """Label each source matched, no_match or unavailable, and pin its bytes.
+
+    A query that succeeded and returned nothing is a scientific statement: the
+    catalogue was consulted and has no entry. A query that failed is not. Both
+    used to arrive as an empty row list, so a network failure read as novelty.
+    """
+    labelled = {}
+    for name, result in results.items():
+        if result.get("status") == "ok":
+            status = "matched" if result.get("rows") else "no_match"
+        else:
+            status = result.get("status", "unavailable")
+        labelled[name] = {**result, "status": status,
+                          "snapshot": {"version": CATALOGUE_SNAPSHOT_VERSION,
+                                       "source": result.get("source"),
+                                       "sha256": result.get("sha256"),
+                                       "retrieved_at": result.get("retrieved_at")}}
+    return labelled
+
+
+def coverage(results):
+    """Which catalogues answered, and whether a novelty claim is supported.
+
+    `novelty_available` is False when a catalogue that could have identified the
+    signal did not answer. The verdict must then say so instead of reporting an
+    unexplained signal.
+    """
+    sources = {name: (results.get(name) or {}).get("status", "unavailable")
+               for name in CATALOGUE_SOURCES}
+    unavailable = [name for name in NOVELTY_SOURCES if sources.get(name) == "unavailable"]
+    return {"snapshot_version": CATALOGUE_SNAPSHOT_VERSION, "sources": sources,
+            "unavailable": unavailable, "novelty_available": not unavailable}
 
 
 def collect(url, operation, **provenance):

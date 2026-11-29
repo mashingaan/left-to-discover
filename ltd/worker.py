@@ -6,7 +6,7 @@ import time
 
 from sqlalchemy import and_, or_, select
 
-from . import ephemeris, methodology, programs, timing
+from . import ephemeris, methodology, programs, science, timing
 from . import store as db
 
 LOG = logging.getLogger(__name__)
@@ -88,12 +88,17 @@ def compare(submitted, reference, *, periodic_check=None):
         return "published", status
     if status == "catalogued_false_positive":
         return "published", status
+    if status == science.CATALOGUE_UNAVAILABLE:
+        # Published as evidence, never as an unexplained signal: the catalogues
+        # that could have identified it did not answer.
+        return "published", status
     if status == "false_positive_review":
         return "published", status
     return "published", "follow_up_required"
 
 
-UNRESOLVED = ("follow_up_required", "false_positive_review", "reproduced_transit_signal")
+UNRESOLVED = ("follow_up_required", "false_positive_review", "reproduced_transit_signal",
+              science.CATALOGUE_UNAVAILABLE)
 
 
 def compare_follow_up(original_report, original_outcome, reference, outcome):

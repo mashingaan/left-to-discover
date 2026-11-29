@@ -21,6 +21,9 @@ DURATIONS = np.array([0.045, 0.075, 0.125, 0.185])
 MIN_SNR = 8
 MIN_EVENTS = 3
 SEED = 19351
+# Bumped whenever the scientific behaviour changes, so a stored verdict can be
+# read against the engine that produced it. Archived reports keep their own.
+ENGINE_VERSION = "ltd-engine-2026-11-a"
 SOURCE = {name: Path(__file__).with_name(name).read_bytes().replace(b"\r\n", b"\n")
           for name in ("science.py", "archive.py", "pixels.py", "programs.py", "single_transit.py", "timing.py")}
 
@@ -343,6 +346,24 @@ def diagnostics(t, y, dy, s, sector):
             "astrophysical_false_positive_probability": "not_estimated"}
 
 
+def period_boundary(spectrum, period, duration, tolerance=0.005):
+    """Where the selected period sits inside the searched range.
+
+    A peak at an edge is not a measurement of the period: the true value may lie
+    outside the range that was searched. This is recorded, not corrected, so a
+    reader can see when a boundary result should be treated as a lower or upper
+    limit rather than a detection.
+    """
+    periods = np.asarray(spectrum.period)
+    low, high = float(periods.min()), float(periods.max())
+    at_low = period <= low * (1 + tolerance)
+    at_high = period >= high * (1 - tolerance)
+    return {"searched_days": [low, high], "position": float((period - low) / (high - low)) if high > low else None,
+            "tolerance_fraction": tolerance, "at_boundary": bool(at_low or at_high),
+            "edge": "low" if at_low else "high" if at_high else None,
+            "duration_at_maximum": bool(duration >= float(np.max(DURATIONS)))}
+
+
 def distribution(t, y, dy, labels, draws):
     model, spectrum = periodogram(t, y, dy)
     k = int(np.nanargmax(spectrum.power))
@@ -350,6 +371,7 @@ def distribution(t, y, dy, labels, draws):
          "duration_days": float(spectrum.duration[k]), "depth": float(spectrum.depth[k]),
          "depth_white_error": float(spectrum.depth_err[k]), "snr": float(spectrum.depth_snr[k])}
     stats = diagnostics(t, y, dy, s, labels)
+    stats["period_boundary"] = period_boundary(spectrum, s["period_days"], s["duration_days"])
     astro_stats = model.compute_stats(s["period_days"], s["duration_days"], s["epoch_btjd"])
     s["frequency_step_per_day"] = float(abs(1 / spectrum.period[0] - 1 / spectrum.period[1]))
     s["epoch_grid_step_days"] = s["duration_days"] / 5
@@ -376,7 +398,10 @@ def injection(t, y, dy, signal, periods):
                               abs(phase(spectrum.transit_time[best], period, epoch)) < duration / 2)}
 
 
-def classify(signal, stats, hits, *, min_snr=MIN_SNR, min_events=MIN_EVENTS):
+CATALOGUE_UNAVAILABLE = "catalogue_unavailable"
+
+
+def classify(signal, stats, hits, *, min_snr=MIN_SNR, min_events=MIN_EVENTS, coverage=None):
     if signal["snr"] < min_snr or stats["events"] < min_events:
         return "no_significant_signal"
     catalogued_false_positive = any(h["catalog"] == "eb" or h["disposition"] in ("FP", "FA") for h in hits)
@@ -392,6 +417,10 @@ def classify(signal, stats, hits, *, min_snr=MIN_SNR, min_events=MIN_EVENTS):
     secondary_significant = secondary and secondary["robust_white_error"] > 0 and secondary["depth"] > 6 * secondary["robust_white_error"]
     if (stats["odd_even_sigma"] or 0) > 6 or secondary_significant or (stats["harmonic_delta_log_likelihood"] or 0) > 0:
         return "false_positive_review"
+    # No match is only evidence of novelty if the catalogues answered. A failed
+    # query must not be reported as an unexplained signal.
+    if coverage is not None and not coverage.get("novelty_available", True):
+        return CATALOGUE_UNAVAILABLE
     return "transit_like_signal"
 
 
@@ -420,6 +449,7 @@ def analyze(task, cache, mode="discovery", draws=0, use_tls=False, pixel_vetting
     merged = merged[np.r_[True, np.diff(merged[:, 0]) > 1e-8]]
     t, y, dy, labels = merged.T
     catalogs = catalog_snapshot if catalog_snapshot is not None else archive.catalogs(tic, metadata["ra_obj"], metadata["dec_obj"], cache)
+    catalogue_coverage = archive.coverage(catalogs)
     masked = []
     if program == "residual":
         keep = np.ones(len(t), dtype=bool)
@@ -447,7 +477,8 @@ def analyze(task, cache, mode="discovery", draws=0, use_tls=False, pixel_vetting
         series = {"scan.csv": csv_bytes(spectrum, "btjd,box_score"),
                   "event.csv": csv_bytes(np.column_stack((event_time[local], y[local], dy[local])), "event_offset_days,normalized_flux,error")}
         hits, period_hints = event_associations(s, catalogs), []
-        classification = classify(s, stats, hits, min_snr=single_transit.MIN_SCORE, min_events=1)
+        classification = classify(s, stats, hits, min_snr=single_transit.MIN_SCORE, min_events=1,
+                                  coverage=catalogue_coverage)
         settings = {"duration_grid_days": single_transit.DURATIONS.tolist(), "window_coverage": single_transit.COVERAGE,
                     "minimum_score": single_transit.MIN_SCORE, "searched_epochs": stats["eligible_epochs"]}
     else:
@@ -463,7 +494,7 @@ def analyze(task, cache, mode="discovery", draws=0, use_tls=False, pixel_vetting
         series = {"periodogram.csv": csv_bytes(spectrum, "period_days,bls_snr"),
                   "folded.csv": csv_bytes(np.column_stack((phase(t, s["period_days"], s["epoch_btjd"]), y, dy)), "phase_days,normalized_flux,error")}
         hits, period_hints = catalog_associations(s, catalogs, float(np.ptp(t)))
-        classification = classify(s, stats, hits)
+        classification = classify(s, stats, hits, coverage=catalogue_coverage)
         settings = {"duration_grid_days": DURATIONS.tolist(), "searched_period_range_days": [float(spectrum[0, 0]), float(spectrum[-1, 0])]}
     stats["gaia"] = neighborhood(catalogs["gaia"].get("rows", []), metadata["ra_obj"], metadata["dec_obj"])
     stats["crowdsap_by_sector"] = {str(item["sector"]): item["metadata"]["crowdsap"] for item in products}
@@ -489,6 +520,9 @@ def analyze(task, cache, mode="discovery", draws=0, use_tls=False, pixel_vetting
               "metadata": metadata, "observations": products, "catalogs": catalogs, "matches": hits,
               "catalog_period_hints": period_hints,
               "masked_ephemerides": masked, "classification": classification,
+              "catalogue_coverage": catalogue_coverage,
+              "engine": {"version": ENGINE_VERSION,
+                         "scientific_source_sha256": {name: archive.digest(data) for name, data in SOURCE.items()}},
               "settings": {"detrend_days": width, "strict_quality_zero": True, **settings},
               "source_sha256": {name: archive.digest(data) for name, data in SOURCE.items()},
               "runtime": {"python": platform.python_version(), **{name: version(name) for name in ("astropy", "numpy", "scipy", "requests")}},

@@ -1,0 +1,61 @@
+{
+ "schema": "ltd.phase0-cost/v1",
+ "platform": "Windows-11-10.0.26200-SP0",
+ "python": "3.12.6",
+ "measurements": [
+  {
+   "case": "null curve (2 sectors)",
+   "detector": "reference-bls",
+   "cadences": 38880,
+   "seconds": 2.03,
+   "peak_process_mb": 130.8,
+   "before_mb": 130.5,
+   "status": "ok"
+  },
+  {
+   "case": "null curve (2 sectors)",
+   "detector": "folded-chi2",
+   "cadences": 38880,
+   "seconds": 14.84,
+   "peak_process_mb": 205.3,
+   "before_mb": 130.8,
+   "status": "ok"
+  },
+  {
+   "case": "real TIC 118327550",
+   "detector": "reference-bls",
+   "cadences": 19737,
+   "seconds": 0.91,
+   "peak_process_mb": 205.3,
+   "before_mb": 205.3,
+   "status": "ok"
+  },
+  {
+   "case": "real TIC 118327550",
+   "detector": "folded-chi2",
+   "cadences": 19737,
+   "seconds": 6.32,
+   "peak_process_mb": 205.3,
+   "before_mb": 205.3,
+   "status": "ok"
+  },
+  {
+   "case": "real TIC 147131974",
+   "detector": "reference-bls",
+   "cadences": 20076,
+   "seconds": 0.99,
+   "peak_process_mb": 205.3,
+   "before_mb": 205.3,
+   "status": "ok"
+  },
+  {
+   "case": "real TIC 147131974",
+   "detector": "folded-chi2",
+   "cadences": 20076,
+   "seconds": 6.2,
+   "peak_process_mb": 205.3,
+   "before_mb": 205.3,
+   "status": "ok"
+  }
+ ]
+}

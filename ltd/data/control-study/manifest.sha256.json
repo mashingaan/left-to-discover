@@ -1,0 +1,20 @@
+{
+ "files": {
+  "plan.json": "9ba18d636e1fdf9e1ef128b79a88e6abbe0534fd13d2dda2e24c285dc2b42162",
+  "summary.json": "b9a86ed9b74e56e54b6cf41d4f78bf77882e95f73efabc230b61f7c2d16a9553",
+  "tic-118327550.json": "f90a6e761b3b62ec127087af0778b8b5543fbbf80ced7655194a6bd0ab6116cd",
+  "tic-147131974.json": "ebc5fa0e5ecd20be97633f1479dd95710c09333b1cf1b3a5d007ffc642d5329c",
+  "tic-155540827.json": "479b31d6f7d536aaf018921d9422c4e6ccc1032a3571e39a05aa3330af2dafcb",
+  "tic-201248411.json": "0bf6e06ec58015aff23860a27cb8a8508a9e45ea9422f71de632358d191f87ab",
+  "tic-231663901.json": "c29e72ebfe5c6e21109f73d501962785282709cc79fec1c02d8b8bcb76f3886a",
+  "tic-231670397.json": "5d2e9511967cb0ae168ec80d828a46126c55cecb82a1ac27f90c0ba1038d3f2b",
+  "tic-231702397.json": "acd33a80e7e0eef75801e59a76d4a54fb0c2b9541b7bfa54e1400c54bfc7e004",
+  "tic-279569718.json": "a5f1cae9b9ad60929d52fec364cc2e37acda3dfd787849b64b055c559ea6682b",
+  "tic-299799658.json": "c832e458785b253efe1df352e5a1e6da021b5c43b4ce210ce9a7a5e9fee4c3ae",
+  "tic-307490686.json": "66351b3eec99cfc2f203cc14573626ad25906610d10ae7ef902c61ee864e4a2d",
+  "tic-309146836.json": "080ed40b91cd2293e9f84d59dd946cf5120f60775b4e4c81d684b3e328e26ea4",
+  "tic-358108063.json": "905a102a699c22a3fa266ffa31c2e1ec5e88871213b7358f658d34fd87290c2e"
+ },
+ "note": "Digests of published scientific evidence. These files are historical records and must not be rewritten; a changed digest means a published result changed.",
+ "schema": "ltd.historical-evidence/v1"
+}
