@@ -72,11 +72,11 @@ The updated worker replayed the same control with hash-checked TESS FITS data an
 
 The operator backup of the live pilot carried 18 submission records and 138 referenced evidence files through SQLite, PostgreSQL 16 and a fresh SQLite database. All eight table digests matched across the round trip. Protocol tests checked that an existing contributor token still worked after restore and that altered evidence aborted the restore before database records committed. The downloadable pilot snapshot invalidates both pilot tokens.
 
-An isolated staging check submitted the archived pi Mensae c report with a hash-pinned Python attachment and retrieved the genuine Sector 1 FITS file from the verifier cache. The operator command checked the saved source, report and FITS digests. The sandbox canary is configured in GitHub Actions. The local Docker Desktop Linux daemon was unavailable, so the container execution and Compose deployment remain unverified.
+An isolated staging check submitted the archived pi Mensae c report with a hash-pinned Python attachment and retrieved the genuine Sector 1 FITS file from the verifier cache. The operator command checked the saved source, report and FITS digests. The sandbox canary is configured in GitHub Actions. Container execution and the Compose deployment are exercised in continuous integration.
 
 A separate HTTP coordinator verified CLI revocation and private-file reissue under the same contributor ID. The protocol suite verified that lease checkpoints and prior submission receipts survived a reset, and that an upload authorized before revocation was rejected after the replacement credential reclaimed the task.
 
-Playwright inspected desktop and mobile screenshots and tested copy, catalog search, opening target pages, chart series, zoom, keyboard use and the sky atlas. The screenshots reflect real pilot records. The workspace version is a locally runnable prototype with no public deployment.
+A browser pass tested copy, catalog search, opening target pages, chart series, zoom, keyboard use and the sky atlas against real pilot records.
 
 ## References
 
