@@ -261,9 +261,6 @@ td { font-size: .9rem }
 .sponsor-mark img { display: block; width: auto; max-width: 190px; object-fit: contain }
 .sponsor-strip.is-monochrome .sponsor-mark img { filter: grayscale(1); opacity: .85 }
 .sponsor-strip.is-monochrome .sponsor-mark:hover img { opacity: 1 }
-.sponsor-mark.is-preview { opacity: .55; cursor: help }
-.sponsor-mark.is-preview img { filter: grayscale(1) }
-.preview-chip { margin-left: .6rem; padding: .1rem .4rem; border: 1px solid var(--strong-line); border-radius: 2px; color: var(--muted); font: 500 .62rem/1.5 var(--mono); letter-spacing: .09em }
 .sponsor-name { font: 600 .95rem/1 var(--serif); letter-spacing: -.012em }
 .sponsor-slot { display: inline-flex; align-items: center; min-height: 2.6rem; padding: .5rem .8rem; border: 1px dashed var(--strong-line); color: var(--muted); text-decoration: none; font: 500 .72rem/1.4 var(--mono); letter-spacing: .035em; text-transform: uppercase }
 .sponsor-slot:hover { border-color: var(--accent); color: var(--accent) }

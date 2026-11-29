@@ -80,13 +80,11 @@ def report_title(report):
 
 def render(request, template, **data):
     config = getattr(request.app.state, "sponsorship", None)
-    context = {"page": template, "path": request.url.path, "nav": NAV, "more": MORE, "labels": LABELS,
-               "github": (config.github if config else ""), "has_support": bool(config),
-               "monochrome": (config.rules.monochrome_logos if config else False),
-               "preview_marks": (), "preview_notice": "",
-               "public": request.app.state.public_url or str(request.base_url).rstrip("/")}
-    context.update(data)
-    return HTMLResponse(templates.get_template("main.html").render(**context))
+    return HTMLResponse(templates.get_template("main.html").render(
+        page=template, path=request.url.path, nav=NAV, more=MORE, labels=LABELS,
+        github=(config.github if config else ""), has_support=bool(config),
+        monochrome=(config.rules.monochrome_logos if config else False),
+        public=request.app.state.public_url or str(request.base_url).rstrip("/"), **data))
 
 
 def results(conn, entity=None, contributor=None, limit=50, offset=0, include_methods=True):
@@ -156,10 +154,8 @@ def events(conn, entity=None):
 def home(request: Request):
     config = getattr(request.app.state, "sponsorship", None)
     with request.app.state.store.engine.connect() as conn:
-        band = sponsors.band(conn, config)
-        marks, notice = sponsorship.preview_marks() if (config and config.preview and not band) else ((), "")
         return render(request, "home", stats=overview(conn), targets=page_targets(conn, limit=150), reports=results(conn, limit=5),
-                      activity=events(conn)[:4], sponsor_band=band, preview_marks=marks, preview_notice=notice)
+                      activity=events(conn)[:4], sponsor_band=sponsors.band(conn, config))
 
 
 @site.get("/support")

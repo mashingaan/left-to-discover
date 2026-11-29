@@ -353,62 +353,6 @@ def test_admin_cookie_is_not_the_token(network, monkeypatch):
     assert len(admin.session_value(token)) == 64
 
 
-def test_preview_marks_are_opt_in_and_labelled(network):
-    asyncio.run(preview_pages(network))
-
-
-async def preview_pages(network):
-    marks, notice = sponsorship.preview_marks()
-    assert len(marks) == 5
-    assert "do not exist" in notice
-    for mark in marks:
-        assert mark["logo"].endswith(".svg")
-        assert (sponsorship.BASE / "static" / "preview-sponsors" / mark["logo"]).is_file()
-
-    raw = json.loads(sponsorship.DEFAULT_CONFIG.read_text(encoding="utf-8"))
-    application = create_app(network)
-    async with application.router.lifespan_context(application):
-        transport = httpx.ASGITransport(app=application)
-        async with httpx.AsyncClient(transport=transport, base_url="http://localhost") as client:
-            # Off by default: no placeholder may appear as a sponsor.
-            home = await client.get("/")
-            assert "Meridian Optics" not in home.text
-            assert "preview-chip" not in home.text
-
-            application.state.sponsorship = sponsorship.parse({**raw, "preview": True})
-            enabled = await client.get("/")
-            assert "Meridian Optics" in enabled.text
-            assert "preview-chip" in enabled.text
-            assert "do not exist" in enabled.text
-            assert "not a sponsor" in enabled.text
-            # Placeholder marks are inert: no external link is invented for them.
-            assert 'href="https://meridian' not in enabled.text.lower()
-
-            logo = await client.get("/static/preview-sponsors/meridian-optics.svg")
-            assert logo.status_code == 200
-            assert logo.headers["content-type"].startswith("image/svg")
-
-
-def test_a_real_placement_suppresses_the_preview(network):
-    raw = json.loads(sponsorship.DEFAULT_CONFIG.read_text(encoding="utf-8"))
-    waived = sponsorship.parse({**raw, "preview": True, "rules": {"require_verified_payment": False}})
-    sponsor_id = sponsors.create(network, waived, name="Real Sponsor", url="https://real.example", tier="backer")
-    sponsors.approve(network, waived, sponsor_id)
-    asyncio.run(real_replaces_preview(network, waived))
-
-
-async def real_replaces_preview(network, waived):
-    application = create_app(network)
-    async with application.router.lifespan_context(application):
-        application.state.sponsorship = waived
-        transport = httpx.ASGITransport(app=application)
-        async with httpx.AsyncClient(transport=transport, base_url="http://localhost") as client:
-            home = await client.get("/")
-            assert "Real Sponsor" in home.text
-            assert "Meridian Optics" not in home.text
-            assert "preview-chip" not in home.text
-
-
 def test_expired_placement_never_renders(network):
     waived = sponsorship.parse({**json.loads(sponsorship.DEFAULT_CONFIG.read_text(encoding="utf-8")),
                                 "rules": {"require_verified_payment": False}})
