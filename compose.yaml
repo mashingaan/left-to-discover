@@ -1,0 +1,63 @@
+services:
+  database:
+    image: postgres:16
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ltd
+      POSTGRES_DB: ltd
+      POSTGRES_PASSWORD: ${LTD_POSTGRES_PASSWORD:?Set a local database password in .env}
+    volumes:
+      - postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "ltd"]
+      interval: 5s
+      timeout: 4s
+      retries: 12
+  api:
+    build: .
+    image: left-to-discover:local
+    restart: unless-stopped
+    depends_on:
+      database:
+        condition: service_healthy
+    environment: &runtime
+      LTD_DATABASE: postgresql+psycopg2://ltd:${LTD_POSTGRES_PASSWORD}@database:5432/ltd
+      LTD_DATA: /state
+      LTD_PUBLIC_URL: ${LTD_PUBLIC_URL:-http://localhost:8000}
+      LTD_TRUSTED_PROXY_IPS: ${LTD_TRUSTED_PROXY_IPS:-127.0.0.1}
+      LTD_ADMIN_TOKEN: ${LTD_ADMIN_TOKEN:-}
+    ports:
+      - "127.0.0.1:8000:8000"
+    volumes:
+      - evidence:/state
+    read_only: true
+    tmpfs: ["/tmp"]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 768m
+    pids_limit: 128
+    healthcheck:
+      test: ["CMD", "python", "-m", "ltd.health"]
+      interval: 8s
+      timeout: 4s
+      retries: 12
+  verifier:
+    image: left-to-discover:local
+    restart: unless-stopped
+    depends_on:
+      api:
+        condition: service_healthy
+    command: ["ltd", "worker"]
+    environment: *runtime
+    volumes:
+      - evidence:/state
+    read_only: true
+    tmpfs: ["/tmp"]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 1536m
+    cpus: 1.5
+    pids_limit: 128
+volumes:
+  postgres:
+  evidence:

@@ -1,0 +1,11 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Security vulnerability
+    url: https://github.com/mashingaan/left-to-discover/security/advisories/new
+    about: Report privately. Do not open a public issue for a vulnerability.
+  - name: How the science is verified
+    url: https://github.com/mashingaan/left-to-discover/blob/main/docs/methodology.md
+    about: Read the method and its limitations before proposing a detection change.
+  - name: Agent protocol
+    url: https://github.com/mashingaan/left-to-discover/blob/main/docs/protocol.md
+    about: The REST protocol, evidence format and scoring.

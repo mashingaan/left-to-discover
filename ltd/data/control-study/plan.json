@@ -1,0 +1,525 @@
+{
+  "study": "ltd-control-study-1",
+  "frozen_at": "2026-11-29T07:07:16+00:00",
+  "period_ranges_days": [
+    [
+      0.5,
+      2.5
+    ],
+    [
+      2.5,
+      5
+    ],
+    [
+      5,
+      8
+    ]
+  ],
+  "selected_per_stratum": 2,
+  "eligible_counts": {
+    "planet/0.5-2.5": 3,
+    "planet/2.5-5": 9,
+    "planet/5-8": 4,
+    "binary/0.5-2.5": 167,
+    "binary/2.5-5": 77,
+    "binary/5-8": 35
+  },
+  "pilot_tics_excluded": [
+    51910111,
+    53841444,
+    140659172,
+    167601498,
+    259861569,
+    261136679,
+    303911833,
+    389750989
+  ],
+  "screen": {
+    "snr_grid": [
+      6,
+      8,
+      10,
+      12
+    ],
+    "min_events": 3,
+    "period_relative_tolerance": 0.015,
+    "planet_phase_tolerance_days": 0.12,
+    "detrend_mode": "replay",
+    "catalogs_in_search": false
+  },
+  "sources": {
+    "manifest": {
+      "1": {
+        "url": "https://archive.stsci.edu/missions/tess/download_scripts/sector/tesscurl_sector_1_lc.sh",
+        "sha256": "58898c39cec4fb55363c976ee21a3aad595868a25fcec4f4782178f42fabaa83"
+      },
+      "2": {
+        "url": "https://archive.stsci.edu/missions/tess/download_scripts/sector/tesscurl_sector_2_lc.sh",
+        "sha256": "9d02be8d18750dfef9dbed2af1306d9c3c314b9073b0fc21491fb4a36ed28a25"
+      }
+    },
+    "nasa": {
+      "url": "https://exoplanetarchive.ipac.caltech.edu/TAP/sync",
+      "query": "select tic_id,pl_name,pl_orbper,pl_tranmid,pl_trandur,pl_tranmid_systemref from pscomppars where tran_flag=1 and pl_orbper>=0.5 and pl_orbper<8 and tic_id is not null and pl_tranmid is not null",
+      "sha256": "c4075a8631fdccf5695c224fc1393348d3556ad8f9c0581dd9709b592a4aafcb"
+    },
+    "binary": {
+      "url": "https://archive.stsci.edu/hlsps/tess-ebs/hlsp_tess-ebs_tess_lcf-ffi_s0001-s0026_tess_v1.0_cat.csv",
+      "sha256": "97e81f6c01716a431379ab6bd37d1182b611a485107110e0eba830f817ba7a8f"
+    }
+  },
+  "targets": [
+    {
+      "tic": 231663901,
+      "label": "WASP-46 b",
+      "epoch_btjd": -1607.683410000056,
+      "period_days": 1.43036763,
+      "catalog_row": {
+        "tic_id": "TIC 231663901",
+        "pl_name": "WASP-46 b",
+        "pl_orbper": "1.43036763000",
+        "pl_tranmid": "2455392.31659000",
+        "pl_trandur": "1.6165994",
+        "pl_tranmid_systemref": "BJD-TDB"
+      },
+      "kind": "planet",
+      "stratum": "planet/0.5-2.5",
+      "observations": [
+        {
+          "uri": "mast:TESS/product/tess2018206045859-s0001-0000000231663901-0120-s_lc.fits",
+          "name": "tess2018206045859-s0001-0000000231663901-0120-s_lc.fits",
+          "sector": 1,
+          "pipeline": "SPOC",
+          "manifest": "https://archive.stsci.edu/missions/tess/download_scripts/sector/tesscurl_sector_1_lc.sh",
+          "manifest_sha256": "58898c39cec4fb55363c976ee21a3aad595868a25fcec4f4782178f42fabaa83"
+        }
+      ]
+    },
+    {
+      "tic": 201248411,
+      "label": "HIP 65 A b",
+      "epoch_btjd": 1326.104179999791,
+      "period_days": 0.9809734,
+      "catalog_row": {
+        "tic_id": "TIC 201248411",
+        "pl_name": "HIP 65 A b",
+        "pl_orbper": "0.98097340000",
+        "pl_tranmid": "2458326.10418000",
+        "pl_trandur": "0.7857600",
+        "pl_tranmid_systemref": "BJD-TDB"
+      },
+      "kind": "planet",
+      "stratum": "planet/0.5-2.5",
+      "observations": [
+        {
+          "uri": "mast:TESS/product/tess2018206045859-s0001-0000000201248411-0120-s_lc.fits",
+          "name": "tess2018206045859-s0001-0000000201248411-0120-s_lc.fits",
+          "sector": 1,
+          "pipeline": "SPOC",
+          "manifest": "https://archive.stsci.edu/missions/tess/download_scripts/sector/tesscurl_sector_1_lc.sh",
+          "manifest_sha256": "58898c39cec4fb55363c976ee21a3aad595868a25fcec4f4782178f42fabaa83"
+        },
+        {
+          "uri": "mast:TESS/product/tess2018234235059-s0002-0000000201248411-0121-s_lc.fits",
+          "name": "tess2018234235059-s0002-0000000201248411-0121-s_lc.fits",
+          "sector": 2,
+          "pipeline": "SPOC",
+          "manifest": "https://archive.stsci.edu/missions/tess/download_scripts/sector/tesscurl_sector_2_lc.sh",
+          "manifest_sha256": "9d02be8d18750dfef9dbed2af1306d9c3c314b9073b0fc21491fb4a36ed28a25"
+        }
+      ]
+    },
+    {
+      "tic": 299799658,
+      "label": "TOI-1062 b",
+      "epoch_btjd": 2082.589999999851,
+      "period_days": 4.11296,
+      "catalog_row": {
+        "tic_id": "TIC 299799658",
+        "pl_name": "TOI-1062 b",
+        "pl_orbper": "4.11296000000",
+        "pl_tranmid": "2459082.59000000",
+        "pl_trandur": "1.0584261",
+        "pl_tranmid_systemref": "BJD-TDB"
+      },
+      "kind": "planet",
+      "stratum": "planet/2.5-5",
+      "observations": [
+        {
+          "uri": "mast:TESS/product/tess2018206045859-s0001-0000000299799658-0120-s_lc.fits",
+          "name": "tess2018206045859-s0001-0000000299799658-0120-s_lc.fits",
+          "sector": 1,
+          "pipeline": "SPOC",
+          "manifest": "https://archive.stsci.edu/missions/tess/download_scripts/sector/tesscurl_sector_1_lc.sh",
+          "manifest_sha256": "58898c39cec4fb55363c976ee21a3aad595868a25fcec4f4782178f42fabaa83"
+        }
+      ]
+    },
+    {
+      "tic": 231670397,
+      "label": "WASP-73 b",
+      "epoch_btjd": 1462.554870000109,
+      "period_days": 4.08722,
+      "catalog_row": {
+        "tic_id": "TIC 231670397",
+        "pl_name": "WASP-73 b",
+        "pl_orbper": "4.08722000000",
+        "pl_tranmid": "2458462.55487000",
+        "pl_trandur": "5.5861130",
+        "pl_tranmid_systemref": "BJD-TDB"
+      },
+      "kind": "planet",
+      "stratum": "planet/2.5-5",
+      "observations": [
+        {
+          "uri": "mast:TESS/product/tess2018206045859-s0001-0000000231670397-0120-s_lc.fits",
+          "name": "tess2018206045859-s0001-0000000231670397-0120-s_lc.fits",
+          "sector": 1,
+          "pipeline": "SPOC",
+          "manifest": "https://archive.stsci.edu/missions/tess/download_scripts/sector/tesscurl_sector_1_lc.sh",
+          "manifest_sha256": "58898c39cec4fb55363c976ee21a3aad595868a25fcec4f4782178f42fabaa83"
+        }
+      ]
+    },
+    {
+      "tic": 118327550,
+      "label": "TOI-244 b",
+      "epoch_btjd": 1357.3626999999397,
+      "period_days": 7.397225,
+      "catalog_row": {
+        "tic_id": "TIC 118327550",
+        "pl_name": "TOI-244 b",
+        "pl_orbper": "7.39722500000",
+        "pl_tranmid": "2458357.36270000",
+        "pl_trandur": "1.7000000",
+        "pl_tranmid_systemref": "BJD-TDB"
+      },
+      "kind": "planet",
+      "stratum": "planet/5-8",
+      "observations": [
+        {
+          "uri": "mast:TESS/product/tess2018234235059-s0002-0000000118327550-0121-s_lc.fits",
+          "name": "tess2018234235059-s0002-0000000118327550-0121-s_lc.fits",
+          "sector": 2,
+          "pipeline": "SPOC",
+          "manifest": "https://archive.stsci.edu/missions/tess/download_scripts/sector/tesscurl_sector_2_lc.sh",
+          "manifest_sha256": "9d02be8d18750dfef9dbed2af1306d9c3c314b9073b0fc21491fb4a36ed28a25"
+        }
+      ]
+    },
+    {
+      "tic": 231702397,
+      "label": "TOI-122 b",
+      "epoch_btjd": 1425.602564000059,
+      "period_days": 5.07803,
+      "catalog_row": {
+        "tic_id": "TIC 231702397",
+        "pl_name": "TOI-122 b",
+        "pl_orbper": "5.07803000000",
+        "pl_tranmid": "2458425.60256400",
+        "pl_trandur": "1.2100353",
+        "pl_tranmid_systemref": "BJD-TDB"
+      },
+      "kind": "planet",
+      "stratum": "planet/5-8",
+      "observations": [
+        {
+          "uri": "mast:TESS/product/tess2018206045859-s0001-0000000231702397-0120-s_lc.fits",
+          "name": "tess2018206045859-s0001-0000000231702397-0120-s_lc.fits",
+          "sector": 1,
+          "pipeline": "SPOC",
+          "manifest": "https://archive.stsci.edu/missions/tess/download_scripts/sector/tesscurl_sector_1_lc.sh",
+          "manifest_sha256": "58898c39cec4fb55363c976ee21a3aad595868a25fcec4f4782178f42fabaa83"
+        }
+      ]
+    },
+    {
+      "tic": 147131974,
+      "label": "TESS EB 147131974",
+      "epoch_btjd": 1325.7183591535518,
+      "period_days": 0.8016887051633356,
+      "catalog_row": {
+        "tess_id": "147131974",
+        "signal_id": "1",
+        "date_added": "2020-07-28 18:39:19.961132",
+        "date_modified": "2021-09-16 17:40:16.513965",
+        "source": "Light Curve File (LCF)",
+        "ra": "322.075465140581",
+        "dec": "-44.1548308671449",
+        "pmra": "-2.2",
+        "pmdec": "-35.7",
+        "Tmag": "10.5092",
+        "bjd0": "1325.7183591535518",
+        "bjd0_uncert": "4.103734204363718e-05",
+        "period": "0.8016887051633356",
+        "period_uncert": "1.1052136132616576e-05",
+        "morph_coeff": "0.59273255",
+        "prim_width_pf": "0.1329737932630813",
+        "prim_depth_pf": "0.2610828925795059",
+        "prim_pos_pf": "0.9998626340809382",
+        "sec_width_pf": "0.1237083597958698",
+        "sec_depth_pf": "0.0422735411756312",
+        "sec_pos_pf": "0.5033552924623763",
+        "prim_width_2g": "0.2191230030557416",
+        "prim_depth_2g": "0.3023676001459723",
+        "prim_pos_2g": "0.999798830317728",
+        "sec_width_2g": "0.1847766296222134",
+        "sec_depth_2g": "0.0737218058497031",
+        "sec_pos_2g": "0.5050297853187533",
+        "sectors": "1"
+      },
+      "kind": "binary",
+      "stratum": "binary/0.5-2.5",
+      "observations": [
+        {
+          "uri": "mast:TESS/product/tess2018206045859-s0001-0000000147131974-0120-s_lc.fits",
+          "name": "tess2018206045859-s0001-0000000147131974-0120-s_lc.fits",
+          "sector": 1,
+          "pipeline": "SPOC",
+          "manifest": "https://archive.stsci.edu/missions/tess/download_scripts/sector/tesscurl_sector_1_lc.sh",
+          "manifest_sha256": "58898c39cec4fb55363c976ee21a3aad595868a25fcec4f4782178f42fabaa83"
+        }
+      ]
+    },
+    {
+      "tic": 307490686,
+      "label": "TESS EB 307490686",
+      "epoch_btjd": 1355.615583165199,
+      "period_days": 1.9587305237581545,
+      "catalog_row": {
+        "tess_id": "307490686",
+        "signal_id": "1",
+        "date_added": "2020-07-28 19:33:24.219285",
+        "date_modified": "2021-09-16 17:41:04.484470",
+        "source": "Light Curve File (LCF)",
+        "ra": "126.111683576592",
+        "dec": "-70.6547868591305",
+        "pmra": "-25.8169",
+        "pmdec": "12.8872",
+        "Tmag": "9.76",
+        "bjd0": "1355.615583165199",
+        "bjd0_uncert": "0.004992812838508999",
+        "period": "1.9587305237581545",
+        "period_uncert": "4.415059311213554e-05",
+        "morph_coeff": "0.4556797",
+        "prim_width_pf": "0.1468408677379439",
+        "prim_depth_pf": "0.0024158444283413",
+        "prim_pos_pf": "0.9899116528070949",
+        "sec_width_pf": "",
+        "sec_depth_pf": "",
+        "sec_pos_pf": "",
+        "prim_width_2g": "0.1757827291726598",
+        "prim_depth_2g": "0.0032177639546284",
+        "prim_pos_2g": "0.9934808203221674",
+        "sec_width_2g": "",
+        "sec_depth_2g": "",
+        "sec_pos_2g": "",
+        "sectors": "2,5,6,9,10,11,12"
+      },
+      "kind": "binary",
+      "stratum": "binary/0.5-2.5",
+      "observations": [
+        {
+          "uri": "mast:TESS/product/tess2018234235059-s0002-0000000307490686-0121-s_lc.fits",
+          "name": "tess2018234235059-s0002-0000000307490686-0121-s_lc.fits",
+          "sector": 2,
+          "pipeline": "SPOC",
+          "manifest": "https://archive.stsci.edu/missions/tess/download_scripts/sector/tesscurl_sector_2_lc.sh",
+          "manifest_sha256": "9d02be8d18750dfef9dbed2af1306d9c3c314b9073b0fc21491fb4a36ed28a25"
+        }
+      ]
+    },
+    {
+      "tic": 279569718,
+      "label": "TESS EB 279569718",
+      "epoch_btjd": 1356.1082768646381,
+      "period_days": 3.979403682498837,
+      "catalog_row": {
+        "tess_id": "279569718",
+        "signal_id": "1",
+        "date_added": "2020-07-27 20:26:01.279391",
+        "date_modified": "2021-09-16 17:36:22.321593",
+        "source": "Light Curve File (LCF)",
+        "ra": "105.940236295978",
+        "dec": "-57.6406019185832",
+        "pmra": "4.56524",
+        "pmdec": "23.2561",
+        "Tmag": "10.1299",
+        "bjd0": "1356.1082768646381",
+        "bjd0_uncert": "0.0007142730999021",
+        "period": "3.979403682498837",
+        "period_uncert": "1.6828119501877126e-05",
+        "morph_coeff": "0.35262284",
+        "prim_width_pf": "0.0471734160798108",
+        "prim_depth_pf": "0.0068505615623291",
+        "prim_pos_pf": "1.0054625164465036",
+        "sec_width_pf": "",
+        "sec_depth_pf": "",
+        "sec_pos_pf": "",
+        "prim_width_2g": "0.072832755060614",
+        "prim_depth_2g": "0.0084365669837626",
+        "prim_pos_2g": "0.0057363349376756",
+        "sec_width_2g": "0.0869811867860706",
+        "sec_depth_2g": "0.0011457112413484",
+        "sec_pos_2g": "0.4999844975659332",
+        "sectors": "2,3,4,5,6,7,8,9,10,12,13"
+      },
+      "kind": "binary",
+      "stratum": "binary/2.5-5",
+      "observations": [
+        {
+          "uri": "mast:TESS/product/tess2018234235059-s0002-0000000279569718-0121-s_lc.fits",
+          "name": "tess2018234235059-s0002-0000000279569718-0121-s_lc.fits",
+          "sector": 2,
+          "pipeline": "SPOC",
+          "manifest": "https://archive.stsci.edu/missions/tess/download_scripts/sector/tesscurl_sector_2_lc.sh",
+          "manifest_sha256": "9d02be8d18750dfef9dbed2af1306d9c3c314b9073b0fc21491fb4a36ed28a25"
+        }
+      ]
+    },
+    {
+      "tic": 155540827,
+      "label": "TESS EB 155540827",
+      "epoch_btjd": 1355.3127615140866,
+      "period_days": 3.650524866839115,
+      "catalog_row": {
+        "tess_id": "155540827",
+        "signal_id": "1",
+        "date_added": "2020-07-28 18:39:48.310955",
+        "date_modified": "2021-09-16 17:40:21.371947",
+        "source": "Light Curve File (LCF)",
+        "ra": "346.928129682098",
+        "dec": "-30.233332204755",
+        "pmra": "-2.39386",
+        "pmdec": "-27.7979",
+        "Tmag": "8.41806",
+        "bjd0": "1355.3127615140866",
+        "bjd0_uncert": "0.0013992344031521",
+        "period": "3.650524866839115",
+        "period_uncert": "6.9443402219704345e-06",
+        "morph_coeff": "0.43993026",
+        "prim_width_pf": "0.0551219747535167",
+        "prim_depth_pf": "0.23354326837608397",
+        "prim_pos_pf": "1.0003664847743539",
+        "sec_width_pf": "0.0554866905558606",
+        "sec_depth_pf": "0.224184955263996",
+        "sec_pos_pf": "0.4974786865256064",
+        "prim_width_2g": "0.0807394326363867",
+        "prim_depth_2g": "0.258763293848968",
+        "prim_pos_2g": "0.9999821366763392",
+        "sec_width_2g": "0.0807852582366228",
+        "sec_depth_2g": "0.2492718629813385",
+        "sec_pos_2g": "0.4971483332567142",
+        "sectors": "2,29"
+      },
+      "kind": "binary",
+      "stratum": "binary/2.5-5",
+      "observations": [
+        {
+          "uri": "mast:TESS/product/tess2018234235059-s0002-0000000155540827-0121-s_lc.fits",
+          "name": "tess2018234235059-s0002-0000000155540827-0121-s_lc.fits",
+          "sector": 2,
+          "pipeline": "SPOC",
+          "manifest": "https://archive.stsci.edu/missions/tess/download_scripts/sector/tesscurl_sector_2_lc.sh",
+          "manifest_sha256": "9d02be8d18750dfef9dbed2af1306d9c3c314b9073b0fc21491fb4a36ed28a25"
+        }
+      ]
+    },
+    {
+      "tic": 358108063,
+      "label": "TESS EB 358108063",
+      "epoch_btjd": 1354.1117851919778,
+      "period_days": 5.971643683792112,
+      "catalog_row": {
+        "tess_id": "358108063",
+        "signal_id": "1",
+        "date_added": "2020-07-28 16:43:36.017171",
+        "date_modified": "2021-09-16 17:36:57.859601",
+        "source": "Light Curve File (LCF)",
+        "ra": "51.2484021831979",
+        "dec": "-75.9365101625644",
+        "pmra": "28.4",
+        "pmdec": "14.7",
+        "Tmag": "10.877",
+        "bjd0": "1354.1117851919778",
+        "bjd0_uncert": "0.0017936180461219",
+        "period": "5.971643683792112",
+        "period_uncert": "7.716241104560595e-05",
+        "morph_coeff": "0.24873005",
+        "prim_width_pf": "0.0278353262265125",
+        "prim_depth_pf": "0.10951261144494198",
+        "prim_pos_pf": "1.0000475064095045",
+        "sec_width_pf": "0.0278794224064655",
+        "sec_depth_pf": "0.0801383948785889",
+        "sec_pos_pf": "0.4987713159082963",
+        "prim_width_2g": "0.0399683216658364",
+        "prim_depth_2g": "0.1180997455146711",
+        "prim_pos_2g": "0.0003707676277822",
+        "sec_width_2g": "0.0395562252995072",
+        "sec_depth_2g": "0.0859718641681563",
+        "sec_pos_2g": "0.5000006225519581",
+        "sectors": "2,13"
+      },
+      "kind": "binary",
+      "stratum": "binary/5-8",
+      "observations": [
+        {
+          "uri": "mast:TESS/product/tess2018234235059-s0002-0000000358108063-0121-s_lc.fits",
+          "name": "tess2018234235059-s0002-0000000358108063-0121-s_lc.fits",
+          "sector": 2,
+          "pipeline": "SPOC",
+          "manifest": "https://archive.stsci.edu/missions/tess/download_scripts/sector/tesscurl_sector_2_lc.sh",
+          "manifest_sha256": "9d02be8d18750dfef9dbed2af1306d9c3c314b9073b0fc21491fb4a36ed28a25"
+        }
+      ]
+    },
+    {
+      "tic": 309146836,
+      "label": "TESS EB 309146836",
+      "epoch_btjd": 1544.7895487419787,
+      "period_days": 5.427944150218915,
+      "catalog_row": {
+        "tess_id": "309146836",
+        "signal_id": "1",
+        "date_added": "2020-07-28 16:41:31.845065",
+        "date_modified": "2021-09-16 17:36:31.472919",
+        "source": "Light Curve File (LCF)",
+        "ra": "123.81637380518",
+        "dec": "-62.9156427173768",
+        "pmra": "-26.6737",
+        "pmdec": "-12.0598",
+        "Tmag": "5.2111",
+        "bjd0": "1544.7895487419787",
+        "bjd0_uncert": "0.0007291051601896",
+        "period": "5.427944150218915",
+        "period_uncert": "3.5272345213499534e-06",
+        "morph_coeff": "0.25542852",
+        "prim_width_pf": "0.0392991282101247",
+        "prim_depth_pf": "0.0551656252829853",
+        "prim_pos_pf": "0.9997377173606916",
+        "sec_width_pf": "0.0259536172742422",
+        "sec_depth_pf": "0.0348900070716065",
+        "sec_pos_pf": "0.3357375596495926",
+        "prim_width_2g": "0.0557615438645165",
+        "prim_depth_2g": "0.0599904060542736",
+        "prim_pos_2g": "0.9998727040172171",
+        "sec_width_2g": "0.0370086036998003",
+        "sec_depth_2g": "0.0377939069102234",
+        "sec_pos_2g": "0.3358244227068426",
+        "sectors": "1,4,9,10,11,28,31,35,36,37"
+      },
+      "kind": "binary",
+      "stratum": "binary/5-8",
+      "observations": [
+        {
+          "uri": "mast:TESS/product/tess2018206045859-s0001-0000000309146836-0120-s_lc.fits",
+          "name": "tess2018206045859-s0001-0000000309146836-0120-s_lc.fits",
+          "sector": 1,
+          "pipeline": "SPOC",
+          "manifest": "https://archive.stsci.edu/missions/tess/download_scripts/sector/tesscurl_sector_1_lc.sh",
+          "manifest_sha256": "58898c39cec4fb55363c976ee21a3aad595868a25fcec4f4782178f42fabaa83"
+        }
+      ]
+    }
+  ]
+}

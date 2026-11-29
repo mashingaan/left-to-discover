@@ -1,0 +1,218 @@
+{
+  "schema": 1,
+  "pipeline_version": "0.1.0",
+  "tic": 201248411,
+  "program": "periodic",
+  "time_scale": "BTJD = BJD_TDB - 2457000",
+  "mode": "replay",
+  "signal": {
+    "period_days": 0.9807355516637479,
+    "epoch_btjd": 1326.1136403022604,
+    "duration_days": 0.045,
+    "depth": 0.0029022600601652385,
+    "depth_white_error": 2.4835144306455462e-05,
+    "snr": 116.86101052414045,
+    "frequency_step_per_day": 0.0001071428571428612,
+    "epoch_grid_step_days": 0.009,
+    "radius_earth_approx": 4.491781517346963
+  },
+  "diagnostics": {
+    "odd": {
+      "depth": 0.0022852871349704484,
+      "robust_white_error": 3.406521284518603e-05,
+      "cadences": 863
+    },
+    "even": {
+      "depth": 0.0023929737734128542,
+      "robust_white_error": 3.553693034415203e-05,
+      "cadences": 793
+    },
+    "odd_even_sigma": 2.187545731047,
+    "secondary_at_phase_half": {
+      "depth": 7.349638684228665e-05,
+      "robust_white_error": 2.4422558391129556e-05,
+      "cadences": 1679
+    },
+    "sector_depths": {
+      "1": {
+        "depth": 0.0025460382178563723,
+        "robust_white_error": 3.47706670838838e-05,
+        "cadences": 830
+      },
+      "2": {
+        "depth": 0.0021467509991129896,
+        "robust_white_error": 3.482412185334236e-05,
+        "cadences": 826
+      }
+    },
+    "events": 52,
+    "out_of_transit_mad": 0.0010040452391381397,
+    "trapezoid": {
+      "model": "phase-folded trapezoid",
+      "converged": true,
+      "epoch_btjd": 1326.110915060015,
+      "depth": 0.006205919142714565,
+      "duration_days": 0.03433477443885369,
+      "ingress_fraction": 0.3929002892148445
+    },
+    "centroid": "not_run",
+    "difference_image": "not_run",
+    "astrophysical_false_positive_probability": "not_estimated",
+    "timing_fit": {
+      "method": "fixed-depth per-event trapezoids and scatter-inflated linear ephemeris",
+      "events": 52,
+      "epoch_btjd": 1353.571436371618,
+      "period_days": 0.980978107300272,
+      "epoch_error_days": 6.717721277129642e-05,
+      "period_error_days": 4.012639256022825e-06,
+      "duration_error_days": 0.001761677250061694,
+      "conditional_on_selected_peak": true
+    },
+    "harmonic_delta_log_likelihood": -6225.953604229238,
+    "null": null,
+    "injection_recovery": {
+      "stage": "post_detrending",
+      "injected_period_days": 3.123,
+      "injected_depth": 0.0015,
+      "injected_epoch_btjd": 1325.9991403022605,
+      "injected_duration_days": 0.125,
+      "peak_period_days": 3.122908766451039,
+      "recovered": true
+    },
+    "gaia": {
+      "status": "unavailable_or_empty",
+      "neighbors": []
+    },
+    "crowdsap_by_sector": {
+      "1": 0.97392565,
+      "2": 0.97131121
+    },
+    "tls": {
+      "status": "not_run"
+    }
+  },
+  "metadata": {
+    "ra_obj": 0.187122325020553,
+    "dec_obj": -54.8305149134368,
+    "tessmag": 9.9005003,
+    "teff": 4486.0,
+    "radius": 0.76440102,
+    "logg": 4.51652002,
+    "crowdsap": 0.97392565
+  },
+  "observations": [
+    {
+      "uri": "mast:TESS/product/tess2018206045859-s0001-0000000201248411-0120-s_lc.fits",
+      "name": "tess2018206045859-s0001-0000000201248411-0120-s_lc.fits",
+      "sector": 1,
+      "pipeline": "SPOC",
+      "manifest": "https://archive.stsci.edu/missions/tess/download_scripts/sector/tesscurl_sector_1_lc.sh",
+      "manifest_sha256": "58898c39cec4fb55363c976ee21a3aad595868a25fcec4f4782178f42fabaa83",
+      "sha256": "8a92e9ed9824e37c7d950e2f47c400b98632737263f582db4af76656fa26012d",
+      "bytes": 2039040,
+      "good_points": 18275,
+      "start_btjd": 1325.2991403022604,
+      "end_btjd": 1353.1801245352053,
+      "metadata": {
+        "ra_obj": 0.187122325020553,
+        "dec_obj": -54.8305149134368,
+        "tessmag": 9.9005003,
+        "teff": 4486.0,
+        "radius": 0.76440102,
+        "logg": 4.51652002,
+        "crowdsap": 0.97392565
+      }
+    },
+    {
+      "uri": "mast:TESS/product/tess2018234235059-s0002-0000000201248411-0121-s_lc.fits",
+      "name": "tess2018234235059-s0002-0000000201248411-0121-s_lc.fits",
+      "sector": 2,
+      "pipeline": "SPOC",
+      "manifest": "https://archive.stsci.edu/missions/tess/download_scripts/sector/tesscurl_sector_2_lc.sh",
+      "manifest_sha256": "9d02be8d18750dfef9dbed2af1306d9c3c314b9073b0fc21491fb4a36ed28a25",
+      "sha256": "6767818d8d05651ed7051ce18c1e8736be409f9e82b7aac3a152da937e3e8d48",
+      "bytes": 2004480,
+      "good_points": 18299,
+      "start_btjd": 1354.1120687069244,
+      "end_btjd": 1381.5171967459262,
+      "metadata": {
+        "ra_obj": 0.187122325020553,
+        "dec_obj": -54.8305149134368,
+        "tessmag": 9.9005003,
+        "teff": 4486.0,
+        "radius": 0.76440102,
+        "logg": 4.51652002,
+        "crowdsap": 0.97131121
+      }
+    }
+  ],
+  "catalogs": {
+    "confirmed": {
+      "status": "withheld",
+      "rows": []
+    },
+    "toi": {
+      "status": "withheld",
+      "rows": []
+    },
+    "eb": {
+      "status": "withheld",
+      "rows": []
+    },
+    "exofop": {
+      "status": "withheld",
+      "rows": []
+    },
+    "gaia": {
+      "status": "withheld",
+      "rows": []
+    }
+  },
+  "matches": [],
+  "masked_ephemerides": [],
+  "classification": "transit_like_signal",
+  "settings": {
+    "detrend_days": 0.9,
+    "strict_quality_zero": true,
+    "duration_grid_days": [
+      0.045,
+      0.075,
+      0.125,
+      0.185
+    ],
+    "searched_period_range_days": [
+      0.5,
+      14.0
+    ]
+  },
+  "source_sha256": {
+    "science.py": "b94939b1478803a29daff293a773cf621908164aab41d52ad50dae8c6db4c552",
+    "archive.py": "8085fc90bd92921a8754b99686cdd0101301cc09b37651ad95e83cedcbd7a634",
+    "pixels.py": "7e19912772f1571f28d32b6ae918a9f1c609a7300565be9f14d91da2fe88817a",
+    "programs.py": "9f5e2d46b28c11bdd93b6f650de81f59830c62682f5933ad78311c358bb93bfc"
+  },
+  "runtime": {
+    "python": "3.12.6",
+    "astropy": "7.1.1",
+    "numpy": "2.3.4",
+    "scipy": "1.16.3",
+    "requests": "2.32.5"
+  },
+  "limitations": [
+    "Photometric triage only",
+    "Depth error assumes white noise",
+    "Radius estimate assumes no dilution and a small dark body",
+    "Timing errors, when measured, are conditional on the selected peak",
+    "Pixel screening does not establish a source association",
+    "Literature vetting remains open"
+  ],
+  "artifact_hashes": {
+    "lightcurve.csv": "957e16988dd728869715eb826fd0f7d111c3b2512d00cbcdc9b8c39900e996d2",
+    "periodogram.csv": "8db110598f600a825eaecd39f31b692ddb026aedcc85c0b135bf603321a16c4a",
+    "folded.csv": "6e1a2ff7ffce375910ddf7ba4445d30f8d6f96a95088a85d922e5e3c2a4b1932",
+    "science.py.txt": "b94939b1478803a29daff293a773cf621908164aab41d52ad50dae8c6db4c552",
+    "archive.py.txt": "8085fc90bd92921a8754b99686cdd0101301cc09b37651ad95e83cedcbd7a634",
+    "pixels.py.txt": "7e19912772f1571f28d32b6ae918a9f1c609a7300565be9f14d91da2fe88817a",
+    "programs.py.txt": "9f5e2d46b28c11bdd93b6f650de81f59830c62682f5933ad78311c358bb93bfc"
+  }
+}

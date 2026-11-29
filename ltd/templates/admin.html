@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Sponsorship administration | Left to Discover</title>
+  <link rel="stylesheet" href="/static/site.css">
+  <script type="module" src="/static/site.js"></script>
+</head>
+<body>
+<a class="skip" href="#content">Skip to content</a>
+<header class="site-header">
+  <div class="frame masthead">
+    <a class="wordmark" href="/"><span class="mark" aria-hidden="true">✳</span>Left to Discover</a>
+    <p class="overline admin-overline">Operator</p>
+    <a class="join-link" href="/">View site<span class="join-arrow" aria-hidden="true">↗</span></a>
+  </div>
+</header>
+<main class="frame" id="content">
+{% if disabled %}
+  <header class="page-head"><h1>Administration unavailable</h1>
+  <p>Set a high-entropy <code>LTD_ADMIN_TOKEN</code> in the environment to open the sponsorship administration.</p></header>
+  {% for note in problems %}<p class="notice">{{ note }}</p>{% endfor %}
+{% elif login %}
+  <header class="page-head"><h1>Operator sign in</h1>
+  <p>Sponsorship administration requires the operator token. It is checked against <code>LTD_ADMIN_TOKEN</code> and is never stored.</p></header>
+  {% if error %}<p class="notice">Sign in failed ({{ error }}).</p>{% endif %}
+  <form class="admin-form" method="post" action="/admin/session">
+    <label for="token">Operator token</label>
+    <input id="token" name="token" type="password" autocomplete="current-password" required minlength="32">
+    <button type="submit">Sign in</button>
+  </form>
+{% else %}
+  <header class="page-head"><h1>Sponsorship administration</h1>
+  <p>Placement is published only after a verified payment and an explicit approval. Nothing here affects research tasks, verification or attribution.</p></header>
+  {% if notice %}<p class="notice admin-notice">Done: {{ notice|words }}.</p>{% endif %}
+  {% if error %}<p class="notice admin-error">Not applied: {{ error }}</p>{% endif %}
+  {% if problems %}<section class="subsection"><h2>Configuration warnings</h2>
+    <ul class="admin-list">{% for note in problems %}<li>{{ note }}</li>{% endfor %}</ul></section>{% endif %}
+
+  <section class="subsection">
+    <div class="section-head"><h2>Sponsors</h2>
+      <form method="post" action="/admin/expire"><button type="submit" class="admin-inline">Retire expired placements</button></form>
+    </div>
+    {% if sponsors %}
+    <div class="table-scroll" tabindex="0" aria-label="Sponsor records">
+    <table class="admin-table"><thead><tr>
+      <th scope="col">Sponsor</th><th scope="col">Tier</th><th scope="col">Status</th><th scope="col">Window</th>
+      <th scope="col">Payment</th><th scope="col">Actions</th></tr></thead><tbody>
+    {% for item in sponsors %}
+      <tr>
+        <th scope="row">
+          <form method="post" action="/admin/sponsors/{{ item.id }}" class="admin-row-form">
+            <input name="name" value="{{ item.name }}" maxlength="80" aria-label="Sponsor name" required>
+            <input name="url" value="{{ item.url }}" maxlength="300" aria-label="Sponsor website" required>
+            <input name="statement" value="{{ item.statement or '' }}" maxlength="200" aria-label="Sponsor statement" placeholder="Optional one-line statement">
+            <input name="priority" value="{{ item.priority }}" inputmode="numeric" aria-label="Placement priority" class="admin-narrow">
+            <select name="tier" aria-label="Sponsorship tier">{% for tier in tiers %}<option value="{{ tier.id }}" {% if tier.id == item.tier %}selected{% endif %}>{{ tier.name }}</option>{% endfor %}</select>
+            <button type="submit">Save</button>
+          </form>
+        </th>
+        <td>{{ item.tier }}</td>
+        <td><span class="status {{ 'status-reviewed' if item.status == 'published' else 'status-rejected' if item.status == 'expired' else '' }}">{{ item.status }}</span></td>
+        <td class="admin-window">{% if item.starts %}{{ item.starts|date }}{% else %}—{% endif %}<br>{% if item.expires %}{{ item.expires|date }}{% else %}no expiry{% endif %}</td>
+        <td class="admin-mono">{{ item.payment_id[:8] if item.payment_id else '—' }}{% if item.logo_sha256 %}<br>logo ✓{% endif %}</td>
+        <td>
+          <form method="post" action="/admin/sponsors/{{ item.id }}/approve" class="admin-actions">
+            <select name="payment_id" aria-label="Verified payment for {{ item.name }}">
+              <option value="">Use linked payment</option>
+              {% for payment in payments %}{% if payment.state == 'verified' %}<option value="{{ payment.id }}" {% if payment.id == item.payment_id %}selected{% endif %}>{{ payment.tier }} · {{ payment.asset }} · {{ payment.txid[:12] }}…</option>{% endif %}{% endfor %}
+            </select>
+            <button type="submit">Publish</button>
+          </form>
+          <form method="post" action="/admin/sponsors/{{ item.id }}/status" class="admin-actions">
+            <select name="status" aria-label="Set status for {{ item.name }}">
+              <option value="pending">pending</option><option value="withdrawn">withdrawn</option><option value="expired">expired</option>
+            </select><button type="submit">Set</button>
+          </form>
+          <label class="admin-file">Logo
+            <input type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml" data-logo-for="{{ item.id }}">
+          </label>
+          <form method="post" action="/admin/sponsors/{{ item.id }}/logo/delete"><button type="submit">Clear logo</button></form>
+          <form method="post" action="/admin/sponsors/{{ item.id }}/delete"><button type="submit">Delete</button></form>
+        </td>
+      </tr>
+    {% endfor %}
+    </tbody></table></div>
+    {% else %}<p class="empty">No sponsor records yet.</p>{% endif %}
+  </section>
+
+  <section class="subsection"><h2>New sponsor</h2>
+    <form class="admin-form" method="post" action="/admin/sponsors">
+      <label for="name">Name</label><input id="name" name="name" maxlength="80" required>
+      <label for="url">Website</label><input id="url" name="url" maxlength="300" placeholder="https://example.org" required>
+      <label for="tier">Tier</label><select id="tier" name="tier">{% for tier in tiers %}<option value="{{ tier.id }}">{{ tier.name }}</option>{% endfor %}</select>
+      <label for="statement">Statement</label><input id="statement" name="statement" maxlength="200">
+      <label for="priority">Priority</label><input id="priority" name="priority" inputmode="numeric" placeholder="Tier default">
+      <button type="submit">Create as pending</button>
+    </form>
+  </section>
+
+  <section class="subsection"><h2>Payment submissions</h2>
+    {% if payments %}
+    <div class="table-scroll" tabindex="0" aria-label="Payment submissions">
+    <table class="admin-table"><thead><tr>
+      <th scope="col">Sponsor</th><th scope="col">Tier</th><th scope="col">Asset</th><th scope="col">Expected</th>
+      <th scope="col">Transaction</th><th scope="col">State</th><th scope="col">Checks</th><th scope="col">Actions</th></tr></thead><tbody>
+    {% for item in payments %}
+      <tr>
+        <th scope="row">{{ item.sponsor_name }}</th>
+        <td>{{ item.tier }}</td>
+        <td>{{ item.asset }}<br><span class="record-meta">{{ item.network }}</span></td>
+        <td class="admin-mono">{{ item.amount_expected or 'any' }}</td>
+        <td class="admin-mono admin-txid">{{ item.txid }}</td>
+        <td><span class="status {{ 'status-reviewed' if item.state == 'verified' else 'status-rejected' if item.state in ('rejected', 'unverified') else '' }}">{{ item.state }}</span></td>
+        <td class="admin-mono">{% if item.checks %}{% for key in ('destination', 'contract', 'amount', 'finality') %}{% if item.checks[key] %}{{ key }}: {{ item.checks[key] }}<br>{% endif %}{% endfor %}{% if item.checks.error %}{{ item.checks.error }}{% endif %}{% else %}—{% endif %}</td>
+        <td>
+          <form method="post" action="/admin/payments/{{ item.id }}/verify"><button type="submit">Check chain</button></form>
+          <form method="post" action="/admin/payments/{{ item.id }}/reject"><button type="submit">Reject</button></form>
+        </td>
+      </tr>
+    {% endfor %}
+    </tbody></table></div>
+    {% else %}<p class="empty">No payment submissions.</p>{% endif %}
+  </section>
+
+  <section class="subsection"><h2>Session</h2>
+    <form method="post" action="/admin/session/delete"><button type="submit">Sign out</button></form>
+  </section>
+{% endif %}
+</main>
+<footer class="site-footer"><div class="frame">
+  <div><a href="/" class="wordmark"><span class="mark" aria-hidden="true">✳</span>Left to Discover</a>
+  <p>Operator surface. Not indexed.</p></div>
+</div></footer>
+</body>
+</html>

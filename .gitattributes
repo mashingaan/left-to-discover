@@ -1,0 +1,9 @@
+# Normalize text to LF in the repository regardless of the contributor's platform.
+* text=auto eol=lf
+
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.webp binary
+*.zip binary
+*.gz binary

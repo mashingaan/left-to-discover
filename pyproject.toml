@@ -1,0 +1,40 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "left-to-discover"
+version = "0.1.0"
+description = "An open TESS transit-search and independent replication network"
+requires-python = ">=3.12"
+license = {text = "MIT"}
+dependencies = [
+  "fastapi==0.165.0", "starlette==1.10.0", "uvicorn==0.55.0", "jinja2==3.1.6",
+  "sqlalchemy==2.0.25", "psycopg2-binary==2.9.9", "requests==2.32.5",
+  "astropy==7.1.1", "numpy==2.3.4", "scipy==1.16.3"
+]
+
+[project.optional-dependencies]
+tls = ["transitleastsquares==2.3.0"]
+sponsorship = ["segno==1.6.1"]
+test = ["pytest==7.4.4", "httpx==0.28.1", "playwright==1.57.0"]
+
+[project.scripts]
+ltd = "ltd.cli:main"
+
+[tool.setuptools.package-data]
+ltd = ["templates/*.html", "templates/*.txt", "static/*", "data/control-study/*.json",
+       "data/control-study/analysis-source.zip", "data/sponsorship.json"]
+
+[tool.setuptools.packages.find]
+include = ["ltd"]
+namespaces = false
+
+[tool.setuptools.data-files]
+"share/left-to-discover" = ["pyproject.toml", "README.md", "LICENSE", "Dockerfile", "compose.yaml"]
+"share/left-to-discover/docs" = ["docs/methodology.md", "docs/protocol.md", "docs/pilot.md",
+                                 "docs/control-study.md", "docs/sponsorship.md"]
+"share/left-to-discover/scripts" = ["scripts/control_study.py"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

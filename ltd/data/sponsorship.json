@@ -1,0 +1,205 @@
+{
+  "schema": 1,
+  "github": "https://github.com/mashingaan/left-to-discover",
+  "currency": "USD",
+  "tiers": [
+    {
+      "id": "donor",
+      "name": "Donor",
+      "amount": null,
+      "cadence": "any",
+      "duration_days": 365,
+      "summary": "Any amount. Keeps the verifier running.",
+      "benefits": [
+        "Listed in the sponsorship directory as a donor",
+        "No logo placement"
+      ],
+      "placement": { "slot": "directory", "logo_px": 0, "priority": 50 }
+    },
+    {
+      "id": "backer",
+      "name": "Backer",
+      "amount": 50,
+      "cadence": "one-time",
+      "duration_days": 365,
+      "summary": "One-time support for one year of placement.",
+      "benefits": [
+        "Your logo and a link in the \"Made possible by\" band on the home page",
+        "Your logo and a link in the sponsorship directory"
+      ],
+      "placement": { "slot": "band", "logo_px": 84, "priority": 40 }
+    },
+    {
+      "id": "supporter",
+      "name": "Supporter",
+      "amount": 200,
+      "cadence": "one-time",
+      "duration_days": 365,
+      "summary": "One-time support, larger placement for one year.",
+      "benefits": [
+        "Everything in Backer, with a logo twice as large",
+        "A one-line statement next to your logo in the directory"
+      ],
+      "placement": { "slot": "band", "logo_px": 132, "priority": 30 }
+    },
+    {
+      "id": "sponsor",
+      "name": "Sponsor",
+      "amount": 1000,
+      "cadence": "annual",
+      "duration_days": 365,
+      "summary": "Annual support for hosting and verification capacity.",
+      "benefits": [
+        "Everything in Supporter, shown ahead of one-time supporters",
+        "Your logo in the footer of every page for the year",
+        "A short note in the research log describing your support"
+      ],
+      "placement": { "slot": "band", "logo_px": 160, "priority": 20 }
+    },
+    {
+      "id": "lead-sponsor",
+      "name": "Lead Sponsor",
+      "amount": 5000,
+      "cadence": "annual",
+      "duration_days": 365,
+      "summary": "Annual support for research infrastructure.",
+      "benefits": [
+        "Everything in Sponsor, with the largest logo shown first on its own row",
+        "Named acknowledgement on the sponsorship page",
+        "A quarterly summary of completed research and verification counts"
+      ],
+      "placement": { "slot": "band", "logo_px": 200, "priority": 10 }
+    }
+  ],
+  "payment_methods": [
+    {
+      "id": "usdt-trc20",
+      "asset": "USDT",
+      "network": "Tron",
+      "chain": "tron",
+      "contract": "TXLAQ63Xg1NAzckPwKHvzw7CSEmLMEqcdj",
+      "decimals": 6,
+      "address": "",
+      "verified": false,
+      "enabled": false,
+      "rate_usd": null,
+      "rate_updated": null,
+      "min_confirmations": 19,
+      "explorer": { "provider": "tronscan", "endpoint": "https://apilist.tronscanapi.com/api" }
+    },
+    {
+      "id": "usdt-erc20",
+      "asset": "USDT",
+      "network": "Ethereum",
+      "chain": "evm",
+      "contract": "0xdAC17F958D2ee523a2206206994597C13D831ec7",
+      "decimals": 6,
+      "address": "",
+      "verified": false,
+      "enabled": false,
+      "rate_usd": null,
+      "rate_updated": null,
+      "min_confirmations": 12,
+      "explorer": { "provider": "evm-rpc", "endpoint": "https://ethereum-rpc.publicnode.com" }
+    },
+    {
+      "id": "usdc-erc20",
+      "asset": "USDC",
+      "network": "Ethereum",
+      "chain": "evm",
+      "contract": "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48",
+      "decimals": 6,
+      "address": "",
+      "verified": false,
+      "enabled": false,
+      "rate_usd": null,
+      "rate_updated": null,
+      "min_confirmations": 12,
+      "explorer": { "provider": "evm-rpc", "endpoint": "https://ethereum-rpc.publicnode.com" }
+    },
+    {
+      "id": "usdc-base",
+      "asset": "USDC",
+      "network": "Base",
+      "chain": "evm",
+      "contract": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+      "decimals": 6,
+      "address": "",
+      "verified": false,
+      "enabled": false,
+      "rate_usd": null,
+      "rate_updated": null,
+      "min_confirmations": 12,
+      "explorer": { "provider": "evm-rpc", "endpoint": "https://mainnet.base.org" }
+    },
+    {
+      "id": "eth",
+      "asset": "ETH",
+      "network": "Ethereum",
+      "chain": "evm",
+      "contract": null,
+      "decimals": 18,
+      "address": "",
+      "verified": false,
+      "enabled": false,
+      "rate_usd": null,
+      "rate_updated": null,
+      "min_confirmations": 12,
+      "explorer": { "provider": "evm-rpc", "endpoint": "https://ethereum-rpc.publicnode.com" }
+    },
+    {
+      "id": "btc",
+      "asset": "BTC",
+      "network": "Bitcoin",
+      "chain": "bitcoin",
+      "contract": null,
+      "decimals": 8,
+      "address": "",
+      "verified": false,
+      "enabled": false,
+      "rate_usd": null,
+      "rate_updated": null,
+      "min_confirmations": 3,
+      "explorer": { "provider": "blockstream", "endpoint": "https://blockstream.info/api" }
+    },
+    {
+      "id": "sol",
+      "asset": "SOL",
+      "network": "Solana",
+      "chain": "solana",
+      "contract": null,
+      "decimals": 9,
+      "address": "",
+      "verified": false,
+      "enabled": false,
+      "rate_usd": null,
+      "rate_updated": null,
+      "min_confirmations": 1,
+      "explorer": { "provider": "solana-rpc", "endpoint": "https://api.mainnet-beta.solana.com" }
+    }
+  ],
+  "rules": {
+    "require_verified_payment": true,
+    "require_admin_approval": true,
+    "amount_tolerance": 0.02,
+    "band_limit": 6,
+    "band_min_logo_px": 84,
+    "max_logo_bytes": 262144,
+    "max_logo_dimension": 1024,
+    "logo_media_types": ["image/png", "image/jpeg", "image/webp", "image/svg+xml"],
+    "max_name_length": 80,
+    "max_url_length": 300,
+    "max_statement_length": 200,
+    "expire_grace_hours": 0,
+    "monochrome_logos": false,
+    "allowed_currencies": ["USD"]
+  },
+  "funding": [
+    "Scientific verification infrastructure: the independent recomputation worker and its pinned numerical stack.",
+    "Hosting and database expenses for the coordinator.",
+    "Storage of astronomical evidence: content-addressed light curves, reports and FITS references.",
+    "Research infrastructure: target selection, control studies and benchmark datasets.",
+    "Open-source development of the analysis and verification code.",
+    "Long-term project maintenance and archival availability."
+  ]
+}

@@ -1,0 +1,53 @@
+name: Feature or scientific improvement
+description: Propose a method, a validation, or a change to the network
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Scientific proposals are judged on falsifiability and reproducibility, not on
+        enthusiasm. Say what would show you are wrong.
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem
+      description: What is missing, wrong, or unnecessarily hard today?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposal
+      description: What should change, and where in the code or protocol?
+    validations:
+      required: true
+  - type: dropdown
+    id: kind
+    attributes:
+      label: Kind
+      options:
+        - Detection or detrending method
+        - False-positive rejection
+        - Validation or control study
+        - Data acquisition or archive handling
+        - Agent protocol or contributor experience
+        - Interface
+        - Deployment or operations
+        - Documentation
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Evidence or controls
+      description: |
+        For a scientific change, name the positive and negative controls you would
+        use, the metric, and the threshold that would make you abandon the idea.
+    validations:
+      required: false
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+    validations:
+      required: false

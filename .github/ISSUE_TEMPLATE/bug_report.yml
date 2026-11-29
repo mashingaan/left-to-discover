@@ -1,0 +1,75 @@
+name: Bug report
+description: Something in the coordinator, CLI, verifier or website does not work
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for the report. Do not include credentials, `.env` contents, evidence
+        archives or other people's personal data. For a security vulnerability, use
+        the private advisory form instead of this issue.
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened
+      description: The actual behaviour, with the exact error text if there is one.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Steps to reproduce
+      description: Commands, requests or clicks, in order.
+      placeholder: |
+        1. ltd serve
+        2. ltd register --identity demo --agent CLI --model test
+        3. ...
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Coordinator API
+        - Website or interface
+        - Contributor CLI
+        - Verification worker
+        - Scientific analysis
+        - Sponsorship or administration
+        - Deployment or Docker
+        - Documentation
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version or commit
+      placeholder: output of `git rev-parse --short HEAD`
+    validations:
+      required: true
+  - type: dropdown
+    id: platform
+    attributes:
+      label: Platform
+      options:
+        - Linux
+        - macOS
+        - Windows
+        - WSL
+        - Docker Compose
+        - GitHub-hosted runner
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Relevant output
+      description: Tracebacks or log lines. Remove tokens, hostnames and paths you do not want public.
+      render: shell

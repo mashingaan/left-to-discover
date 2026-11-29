@@ -1,0 +1,261 @@
+{
+  "study": "ltd-control-study-1",
+  "control_plan_sha256": "cd7b0d3a5ce23dd6b12e226b784931e279eb1eddcac77f6354985791df095c82",
+  "completed_at": "2026-11-29T07:09:58+00:00",
+  "screen_summary": {
+    "6": {
+      "planets_total": 6,
+      "binaries_total": 6,
+      "planet_ephemerides_passing": 5,
+      "binary_targets_passing": 0
+    },
+    "8": {
+      "planets_total": 6,
+      "binaries_total": 6,
+      "planet_ephemerides_passing": 4,
+      "binary_targets_passing": 0
+    },
+    "10": {
+      "planets_total": 6,
+      "binaries_total": 6,
+      "planet_ephemerides_passing": 3,
+      "binary_targets_passing": 0
+    },
+    "12": {
+      "planets_total": 6,
+      "binaries_total": 6,
+      "planet_ephemerides_passing": 3,
+      "binary_targets_passing": 0
+    }
+  },
+  "measurements": [
+    {
+      "tic": 231663901,
+      "stratum": "planet/0.5-2.5",
+      "label": "WASP-46 b",
+      "kind": "planet",
+      "catalog_period_days": 1.43036763,
+      "recovered_period_days": 1.4307545194391185,
+      "phase_offset_days_at_peak": 0.006248031426460243,
+      "ratio_to_catalog_period": 1.0002704825186226,
+      "direct_ephemeris_match": true,
+      "snr": 95.4170990893237,
+      "events": 18,
+      "screen_by_snr": {
+        "6": "transit_like_signal",
+        "8": "transit_like_signal",
+        "10": "transit_like_signal",
+        "12": "transit_like_signal"
+      }
+    },
+    {
+      "tic": 201248411,
+      "stratum": "planet/0.5-2.5",
+      "label": "HIP 65 A b",
+      "kind": "planet",
+      "catalog_period_days": 0.9809734,
+      "recovered_period_days": 0.9807355516637479,
+      "phase_offset_days_at_peak": 0.009460302469278759,
+      "ratio_to_catalog_period": 0.9997575384447203,
+      "direct_ephemeris_match": true,
+      "snr": 116.86101052414045,
+      "events": 52,
+      "screen_by_snr": {
+        "6": "transit_like_signal",
+        "8": "transit_like_signal",
+        "10": "transit_like_signal",
+        "12": "transit_like_signal"
+      }
+    },
+    {
+      "tic": 299799658,
+      "stratum": "planet/2.5-5",
+      "label": "TOI-1062 b",
+      "kind": "planet",
+      "catalog_period_days": 4.11296,
+      "recovered_period_days": 4.113894655083827,
+      "phase_offset_days_at_peak": 0.37729096556481023,
+      "ratio_to_catalog_period": 1.0002272463344712,
+      "direct_ephemeris_match": false,
+      "snr": 8.20166966718958,
+      "events": 7,
+      "screen_by_snr": {
+        "6": "transit_like_signal",
+        "8": "transit_like_signal",
+        "10": "below_screen",
+        "12": "below_screen"
+      }
+    },
+    {
+      "tic": 231670397,
+      "stratum": "planet/2.5-5",
+      "label": "WASP-73 b",
+      "kind": "planet",
+      "catalog_period_days": 4.08722,
+      "recovered_period_days": 4.088401959669484,
+      "phase_offset_days_at_peak": 0.01391397842275044,
+      "ratio_to_catalog_period": 1.0002891842546973,
+      "direct_ephemeris_match": true,
+      "snr": 97.88782731742431,
+      "events": 7,
+      "screen_by_snr": {
+        "6": "transit_like_signal",
+        "8": "transit_like_signal",
+        "10": "transit_like_signal",
+        "12": "transit_like_signal"
+      }
+    },
+    {
+      "tic": 118327550,
+      "stratum": "planet/5-8",
+      "label": "TOI-244 b",
+      "kind": "planet",
+      "catalog_period_days": 7.397225,
+      "recovered_period_days": 7.396034788432176,
+      "phase_offset_days_at_peak": 0.003313000102252772,
+      "ratio_to_catalog_period": 0.9998391002615408,
+      "direct_ephemeris_match": true,
+      "snr": 7.657003539074969,
+      "events": 4,
+      "screen_by_snr": {
+        "6": "transit_like_signal",
+        "8": "below_screen",
+        "10": "below_screen",
+        "12": "below_screen"
+      }
+    },
+    {
+      "tic": 231702397,
+      "stratum": "planet/5-8",
+      "label": "TOI-122 b",
+      "kind": "planet",
+      "catalog_period_days": 5.07803,
+      "recovered_period_days": 5.076160398863985,
+      "phase_offset_days_at_peak": 0.0004183369031780515,
+      "ratio_to_catalog_period": 0.9996318255039819,
+      "direct_ephemeris_match": true,
+      "snr": 9.574601116516023,
+      "events": 4,
+      "screen_by_snr": {
+        "6": "transit_like_signal",
+        "8": "transit_like_signal",
+        "10": "below_screen",
+        "12": "below_screen"
+      }
+    },
+    {
+      "tic": 147131974,
+      "stratum": "binary/0.5-2.5",
+      "label": "TESS EB 147131974",
+      "kind": "binary",
+      "catalog_period_days": 0.8016887051633356,
+      "recovered_period_days": 0.8018232054442969,
+      "phase_offset_days_at_peak": 0.0035103729992442823,
+      "ratio_to_catalog_period": 1.0001677712060741,
+      "direct_ephemeris_match": true,
+      "snr": 7355.929807343086,
+      "events": 34,
+      "screen_by_snr": {
+        "6": "false_positive_review",
+        "8": "false_positive_review",
+        "10": "false_positive_review",
+        "12": "false_positive_review"
+      }
+    },
+    {
+      "tic": 307490686,
+      "stratum": "binary/0.5-2.5",
+      "label": "TESS EB 307490686",
+      "kind": "binary",
+      "catalog_period_days": 1.9587305237581545,
+      "recovered_period_days": 1.9608022871996862,
+      "phase_offset_days_at_peak": 0.00948663021495122,
+      "ratio_to_catalog_period": 1.0010577072325175,
+      "direct_ephemeris_match": true,
+      "snr": 27.71701649043683,
+      "events": 12,
+      "screen_by_snr": {
+        "6": "false_positive_review",
+        "8": "false_positive_review",
+        "10": "false_positive_review",
+        "12": "false_positive_review"
+      }
+    },
+    {
+      "tic": 279569718,
+      "stratum": "binary/2.5-5",
+      "label": "TESS EB 279569718",
+      "kind": "binary",
+      "catalog_period_days": 3.979403682498837,
+      "recovered_period_days": 3.9790634467443113,
+      "phase_offset_days_at_peak": 0.003197331913270318,
+      "ratio_to_catalog_period": 0.9999145008193007,
+      "direct_ephemeris_match": true,
+      "snr": 157.30455449896485,
+      "events": 6,
+      "screen_by_snr": {
+        "6": "false_positive_review",
+        "8": "false_positive_review",
+        "10": "false_positive_review",
+        "12": "false_positive_review"
+      }
+    },
+    {
+      "tic": 155540827,
+      "stratum": "binary/2.5-5",
+      "label": "TESS EB 155540827",
+      "kind": "binary",
+      "catalog_period_days": 3.650524866839115,
+      "recovered_period_days": 1.8247324641126552,
+      "phase_offset_days_at_peak": 0.0022014406035850698,
+      "ratio_to_catalog_period": 0.4998548238058268,
+      "direct_ephemeris_match": false,
+      "snr": 16761.86260984471,
+      "events": 14,
+      "screen_by_snr": {
+        "6": "false_positive_review",
+        "8": "false_positive_review",
+        "10": "false_positive_review",
+        "12": "false_positive_review"
+      }
+    },
+    {
+      "tic": 358108063,
+      "stratum": "binary/5-8",
+      "label": "TESS EB 358108063",
+      "kind": "binary",
+      "catalog_period_days": 5.971643683792112,
+      "recovered_period_days": 2.988560007356051,
+      "phase_offset_days_at_peak": 2.967802670012816,
+      "ratio_to_catalog_period": 0.5004585279371954,
+      "direct_ephemeris_match": false,
+      "snr": 1234.1514222938351,
+      "events": 10,
+      "screen_by_snr": {
+        "6": "false_positive_review",
+        "8": "false_positive_review",
+        "10": "false_positive_review",
+        "12": "false_positive_review"
+      }
+    },
+    {
+      "tic": 309146836,
+      "stratum": "binary/5-8",
+      "label": "TESS EB 309146836",
+      "kind": "binary",
+      "catalog_period_days": 5.427944150218915,
+      "recovered_period_days": 5.426800787373509,
+      "phase_offset_days_at_peak": 0.008177294383496125,
+      "ratio_to_catalog_period": 0.9997893561883168,
+      "direct_ephemeris_match": true,
+      "snr": 7698.056507913087,
+      "events": 5,
+      "screen_by_snr": {
+        "6": "false_positive_review",
+        "8": "false_positive_review",
+        "10": "false_positive_review",
+        "12": "false_positive_review"
+      }
+    }
+  ]
+}
