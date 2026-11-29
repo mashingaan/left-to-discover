@@ -117,6 +117,22 @@ def test_the_manifest_digest_changes_with_the_content():
     assert benchmark.manifest_digest(manifest) != before
 
 
+def test_the_manifest_digest_is_stable_across_rebuilds(monkeypatch):
+    """A digest that changes with the clock cannot identify an input."""
+    monkeypatch.setattr(benchmark, "_now", lambda: "2026-11-29T00:00:00+00:00")
+    first, _ = benchmark.build(targets(), "salt", "v1")
+    monkeypatch.setattr(benchmark, "_now", lambda: "2027-04-01T12:34:56+00:00")
+    second, _ = benchmark.build(targets(), "salt", "v1")
+    assert first["created_at"] != second["created_at"]
+    assert benchmark.manifest_digest(first) == benchmark.manifest_digest(second)
+    assert first["manifest_sha256"] == second["manifest_sha256"]
+
+
+def test_the_stored_digest_matches_the_recomputed_one():
+    manifest, _ = benchmark.build(targets(), "salt", "v1")
+    assert manifest["manifest_sha256"] == benchmark.manifest_digest(manifest)
+
+
 def test_a_development_only_study_marks_every_target_as_burned():
     manifest, _ = benchmark.build(targets(), "salt", "v1", force_split="development")
     assert {t["split"] for t in manifest["targets"]} == {"development"}

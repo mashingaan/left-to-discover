@@ -126,6 +126,16 @@ the weights were tiled per row. Reducing the chunk to 64 and hoisting the
 weighted flux out of the loop halved the peak to 205 MB with no measurable cost
 in time. That change is in the branch.
 
+The reproducibility check found a second defect. Two runs of the same smoke
+produced different manifest digests, because `created_at` was inside the digest.
+A digest that changes with the clock cannot identify an input: two runs would
+look like two versions of the same benchmark, and a result could not be checked
+against the data it was scored on. Wall-clock fields are now excluded from
+`manifest_digest`, the stored digest is the recomputed one, and two consecutive
+runs of the smoke produce the same digest (`512ff9dc…`) with identical
+scientific content. Only the timing fields differ, which is what a timing
+measurement is for.
+
 A single pass is not a study. At 14.8 seconds per two-sector target, a
 500-injection study over 63 targets is about 31,500 passes, roughly 130
 core-hours for the independent detector alone, before any overhead. That number
@@ -134,7 +144,9 @@ is why the full benchmark is a Phase 0B decision.
 ## Smoke test result
 
 Four targets from the frozen control study, 16 noise controls and 8 injections
-per detector, all declared development. The manifest digest is in the record.
+per detector, all declared development. The manifest digest is
+`512ff9dc68c4e9456c38af27572a1eec369e28229b6590dbfa3bfd54bc121be6`, and it is
+reproducible across runs.
 
 | Detector | Threshold at 10% null | Nulls crossing | Recovery | 95% interval |
 | --- | ---: | ---: | ---: | --- |

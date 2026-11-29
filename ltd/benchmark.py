@@ -46,6 +46,9 @@ PERIOD_MATCH_FRACTION = 0.015
 # one that refuses.
 INPUT_FIELDS = ("tic", "cohort", "observations")
 REQUIRED_TARGET_FIELDS = ("tic", "cohort", "split", "observations")
+# Fields that must not enter the identity digest: the digest itself, and the
+# wall-clock stamp that would make two identical runs look different.
+VOLATILE_FIELDS = ("manifest_sha256", "created_at")
 
 
 def digest(payload):
@@ -113,8 +116,7 @@ def build(targets, salt, version, notes=None, limitations=None, force_split=None
                 "labels_sha256": digest(labels_bytes),
                 "period_match_fraction": PERIOD_MATCH_FRACTION,
                 "targets": public}
-    manifest_bytes = (canonical(manifest) + "\n").encode()
-    manifest["manifest_sha256"] = digest(manifest_bytes)
+    manifest["manifest_sha256"] = manifest_digest(manifest)
     return manifest, labels
 
 
@@ -146,8 +148,15 @@ def validate(manifest, labels=None):
 
 
 def manifest_digest(manifest):
-    """Digest of everything except the digest itself."""
-    body = {key: value for key, value in manifest.items() if key != "manifest_sha256"}
+    """Digest of the scientific content, stable across runs.
+
+    Wall-clock fields are excluded on purpose. A digest that changes every time
+    a manifest is rebuilt cannot identify an input: two runs would produce
+    different "versions" of the same benchmark, and a result could not be
+    checked against the data it was scored on. `created_at` stays in the
+    manifest body for provenance and is the only field left out.
+    """
+    body = {key: value for key, value in manifest.items() if key not in VOLATILE_FIELDS}
     return digest((canonical(body) + "\n").encode())
 
 

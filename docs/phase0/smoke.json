@@ -118,9 +118,9 @@
     "trials": 16
    },
    "seconds": {
-    "injections": 113.54,
-    "nulls": 224.6,
-    "per_target": 14.04
+    "injections": 119.48,
+    "nulls": 233.98,
+    "per_target": 14.62
    },
    "threshold_at_10pct_false_alarm": 5.487668071391139
   },
@@ -236,9 +236,9 @@
     "trials": 16
    },
    "seconds": {
-    "injections": 17.98,
-    "nulls": 34.54,
-    "per_target": 2.16
+    "injections": 17.35,
+    "nulls": 36.01,
+    "per_target": 2.25
    },
    "threshold_at_10pct_false_alarm": 7.758205817337351
   }
@@ -251,7 +251,7 @@
    "found_period_days": 7.396034788432176,
    "kind": "planet",
    "matched": true,
-   "seconds": 0.977,
+   "seconds": 0.969,
    "statistic": 7.270091762309061,
    "tic": 118327550
   },
@@ -261,7 +261,7 @@
    "found_period_days": 0.8018983588469074,
    "kind": "binary",
    "matched": true,
-   "seconds": 1.01,
+   "seconds": 1.332,
    "statistic": 7572.611746656468,
    "tic": 147131974
   },
@@ -271,7 +271,7 @@
    "found_period_days": 1.8247324641126552,
    "kind": "binary",
    "matched": false,
-   "seconds": 1.001,
+   "seconds": 0.991,
    "statistic": 16738.527949148785,
    "tic": 155540827
   },
@@ -281,7 +281,7 @@
    "found_period_days": 0.9807355516637479,
    "kind": "planet",
    "matched": true,
-   "seconds": 2.115,
+   "seconds": 2.198,
    "statistic": 116.09805802442048,
    "tic": 201248411
   },
@@ -291,7 +291,7 @@
    "found_period_days": 7.390014872963768,
    "kind": "planet",
    "matched": true,
-   "seconds": 6.442,
+   "seconds": 6.395,
    "statistic": 6.0222470422737215,
    "tic": 118327550
   },
@@ -301,7 +301,7 @@
    "found_period_days": 0.8017001710863987,
    "kind": "binary",
    "matched": true,
-   "seconds": 6.431,
+   "seconds": 6.366,
    "statistic": 7047.331352816272,
    "tic": 147131974
   },
@@ -311,7 +311,7 @@
    "found_period_days": 1.8250021733460837,
    "kind": "binary",
    "matched": false,
-   "seconds": 6.439,
+   "seconds": 6.465,
    "statistic": 15957.977337338043,
    "tic": 155540827
   },
@@ -321,12 +321,12 @@
    "found_period_days": 0.9808334958867181,
    "kind": "planet",
    "matched": true,
-   "seconds": 13.183,
+   "seconds": 15.205,
    "statistic": 115.33293639014599,
    "tic": 201248411
   }
  ],
- "manifest_sha256": "e586ef270ab9ab49ad334aaee31d10aec77f39cf4ecb6fd4a2cd3075eeca4b57",
+ "manifest_sha256": "512ff9dc68c4e9456c38af27572a1eec369e28229b6590dbfa3bfd54bc121be6",
  "schema": "ltd.phase0-smoke/v1",
  "targets": [
   {
