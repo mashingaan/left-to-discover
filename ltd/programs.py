@@ -6,14 +6,14 @@ from pathlib import Path
 import numpy as np
 import requests
 
-from . import literature, methodology, science, single_transit, timing
+from . import experiment_queue, experiments, literature, methodology, science, single_transit, timing
 from .archive import product_bytes, qlp_product, sector_products
 from .sandbox import MAX_CODE, SOURCE_ARTIFACT
 from .store import add_task, entities, native_insert, timestamp
 
 PROGRAM = "tess-exoplanets"
 VARIANTS = ("periodic", "residual", single_transit.VARIANT, timing.VARIANT)
-QUEUES = ("discovery", "replication", "false-positive", methodology.QUEUE)
+QUEUES = ("discovery", "replication", "false-positive", methodology.QUEUE, experiments.QUEUE)
 SERIES = {"lightcurve.csv": "btjd,normalized_flux,error,sector\n",
           "periodogram.csv": "period_days,bls_snr\n",
           "folded.csv": "phase_days,normalized_flux,error\n"}
@@ -35,6 +35,8 @@ def validate_submission(task, report, artifacts, hashes):
         raise ValueError("Unsupported discovery program")
     if task["queue"] == methodology.QUEUE:
         return methodology.validate_submission(task, report, artifacts, hashes)
+    if task["queue"] == experiments.QUEUE:
+        return experiment_queue.validate_submission(task, report, artifacts, hashes)
     assignment = task["assignment"]
     if (type(report.get("tic")) is not int or report["tic"] != assignment["tic"]
             or report.get("cohort") != assignment["cohort"] or report.get("program") != task["variant"]):
@@ -197,6 +199,8 @@ def reproduce_series(report, cache):
         raise ValueError("Expected a supported TESS evidence report")
     if report.get("queue") == methodology.QUEUE:
         return methodology.reproduce(report, cache)
+    if report.get("queue") == experiments.QUEUE:
+        return experiment_queue.reproduce(report, cache)
     mode = report.get("mode")
     if mode not in ("discovery", "replay"):
         raise ValueError("The report must identify the original detrending mode")

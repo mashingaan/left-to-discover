@@ -33,6 +33,37 @@ jobs:
         env:
           LTD_TEST_DATABASE: postgresql+psycopg2://ltd:test-only@127.0.0.1:5432/ltd
       - run: node --check ltd/static/site.js
+  collective-demo:
+    # Runs the real methodology loop on real TESS photometry. Kept off pull
+    # requests so archive latency never blocks review; pytest covers the logic.
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      LTD_DATA: ${{ github.workspace }}/demo-data
+      LTD_DATABASE: sqlite:///${{ github.workspace }}/demo-data/network.sqlite
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install '.[test,sponsorship]'
+      - run: python scripts/collective_demo.py --output demo-results.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: collective-demo-results
+          path: demo-results.json
+      - name: Verify the loop left the production method untouched
+        run: |
+          python - <<'PY'
+          import json
+          result = json.load(open("demo-results.json"))
+          assert result["production"] is False
+          assert result["steps"][0]["step"] == "seal"
+          assert any("replication" in step["step"] for step in result["steps"])
+          assert result["follow_on_task"]["prior_research"]["prior_findings"] >= 1
+          print(result["final_state"], result["evaluations"])
+          PY
   deployment:
     runs-on: ubuntu-latest
     timeout-minutes: 15

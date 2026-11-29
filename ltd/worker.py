@@ -6,7 +6,8 @@ import time
 
 from sqlalchemy import and_, or_, select
 
-from . import ephemeris, methodology, programs, science, timing
+from . import (coverage, ephemeris, evaluation, experiment_queue, experiments, memory, methodology,
+               programs, registry, science, timing)
 from . import store as db
 
 LOG = logging.getLogger(__name__)
@@ -142,6 +143,8 @@ def credit(task, state, outcome):
         return "reviewed_submission", 0
     if task["queue"] == methodology.QUEUE:
         return "methodology_evaluation", 0
+    if task["queue"] == experiments.QUEUE:
+        return "experiment_reproduction", 1
     cohort = task["assignment"]["cohort"]
     if cohort != "exploration":
         return ("benchmark_replication" if task["queue"] == "replication" else "benchmark_analysis"), 0
@@ -165,6 +168,13 @@ def finish(store, job, task, reference, files, state, outcome, follow_up=None, p
     if task["queue"] == methodology.QUEUE:
         verdict.update(method="Independent replay of the paired TESS benchmark", metrics=reference["metrics"],
                        benchmark_version=reference["benchmark_version"])
+    elif task["queue"] == experiments.QUEUE:
+        verdict.update(method="Independent replay of the paired collective experiment",
+                       metrics=reference["proposal"], comparison=reference["comparison"],
+                       baseline_metrics=reference["baseline"], method_id=reference["method_id"],
+                       split=reference["split"], dataset_id=reference["dataset_id"],
+                       dataset_sha256=reference["dataset_sha256"],
+                       harness_version=reference["harness_version"])
     else:
         verdict.update(method="Fresh archive retrieval and alternate detrending", signal=reference["signal"],
                        catalog_status={key: val["status"] for key, val in reference["catalogs"].items()})
@@ -184,6 +194,9 @@ def finish(store, job, task, reference, files, state, outcome, follow_up=None, p
         conn.execute(db.contributions.insert().values(submission_id=job["id"], agent_id=job["agent_id"], kind=kind,
                     points=points, method_version=db.SCORING_VERSION, created=db.timestamp()))
         db.audit(conn, "independent_review_" + state, task["id"], submission=job["id"], classification=outcome)
+        if state == "published" and task["queue"] in ("discovery", "replication", "false-positive"):
+            memory.record_submission(conn, task, job, reference, verdict, state)
+            coverage.record_submission(conn, task, reference, verdict)
         if state == "published" and task["queue"] == "discovery" and outcome not in ("previously_known_signal", "timing_insufficient"):
             queue = "false-positive" if outcome == "false_positive_review" else "replication"
             assignment = {**task["assignment"], "reference": job["id"]}
@@ -206,6 +219,20 @@ def process_job(store, draws=19, tls=False):
         task = db.row(conn, db.tasks, job["task_id"])
     try:
         submitted = json.loads(db.object_path(store.root, job["summary"]["report_sha256"]).read_bytes())
+        if task["queue"] == experiments.QUEUE:
+            result, reference, files = registry.run_task(store, task, job["agent_id"], advance=False)
+            agreement = experiment_queue.agree(submitted, reference)
+            state, outcome = (("published", "experiment_reproduced") if agreement
+                              else ("rejected", "experiment_not_reproduced"))
+            if agreement:
+                registry._advance(store, registry.method_for(store, reference["method_id"]), result,
+                                  job["agent_id"])
+            else:
+                # The coordinator keeps its own measurement, but a claim that did not
+                # reproduce never enters the method's decision history.
+                evaluation.mark_claim(store, result["id"], "rejected_claim")
+            finish(store, job, task, reference, files, state, outcome)
+            return job["id"], state, outcome
         if task["queue"] == methodology.QUEUE:
             reference, files = methodology.analyze(task, store.root / "verifier-cache", submitted["proposal"])
             agreement = all(submitted.get(key) == reference[key] for key in ("cases", "metrics"))
@@ -239,6 +266,7 @@ def process_job(store, draws=19, tls=False):
 
 def run(store, once=False, draws=19, tls=False):
     store.initialize()
+    registry.ensure_reference(store)
     while True:
         result = process_job(store, draws=draws, tls=tls)
         if result:

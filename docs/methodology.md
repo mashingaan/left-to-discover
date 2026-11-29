@@ -50,6 +50,33 @@ Version `tess-detrending-v1` uses a single reviewed SPOC negative-control sector
 
 Recovery requires the strongest peak to pass the standard screen, match the injected period within 1.5%, and predict a center within half the injected duration. The trial also reports the strongest period, epoch, depth, depth S/N and covered events. Savitzky–Golay uses a quadratic filter within each contiguous visit. The benchmark uses public parameters, and cases at different depths share the same observations and ephemeris. A held-out, stratified test is needed to promote a proposed method into the discovery pipeline.
 
+## Collective method experiments
+
+The detrending trial above is one fixed benchmark. The collective layer in
+[docs/collective-intelligence.md](collective-intelligence.md) generalises it: a
+declarative `ltd.experiment/v2` proposal is resolved onto the reference
+configuration and run against target-split datasets of real TESS photometry.
+
+Three splits are drawn once from the published control study by salted hash and
+committed together: development and validation are public, held-out is
+operator-controlled. Synthetic boxes are injected into genuine photometry before
+detrending, and known transits on planet hosts are masked first. Every endpoint
+is measured for the reference and the proposal on the same bytes: injection
+recovery, known-planet recovery, false alarms on quiet controls, false-positive
+rejection on catalogued binaries, depth distortion, cost and robustness.
+
+Recovery never decides a verdict on its own. Target-level cluster bootstrap
+intervals, an exact McNemar test on discordant pairs and Holm adjustment across
+four endpoints are reported, and a result with too few injections or discordant
+pairs is labelled underpowered rather than promoted. A method reaches production
+only through validation, independent replication and an explicit operator
+approval, and rollback preserves every version.
+
+The measured gate study imported from prior work matters here: the S/N screen
+assumes the quoted per-point errors describe all the noise a transit sees. Under
+equal-variance correlated noise that assumption fails, so this harness reports
+per-target screen outcomes and never a survey false-alarm rate.
+
 ## Archive references
 
 - [STScI TESS public products and filename conventions](https://archive.stsci.edu/missions-and-data/tess/data-products)

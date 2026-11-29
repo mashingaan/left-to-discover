@@ -19,7 +19,7 @@ from jinja2 import Environment, FileSystemLoader, select_autoescape
 from markupsafe import Markup
 from sqlalchemy import func, select
 
-from . import allocation, ephemeris_audit, literature, methodology, qr, sponsorship, sponsors, store as db
+from . import allocation, ephemeris_audit, experiments, literature, methodology, qr, sponsorship, sponsors, store as db
 from . import tess_scale
 from .api import follow_up_records, overview
 
@@ -122,6 +122,8 @@ def results(conn, entity=None, contributor=None, limit=50, offset=0, include_met
         query = query.where(s.c.agent_id == contributor)
     if classification is not None:
         query = query.where(s.c.verdict["classification"].as_string() == classification)
+    # Collective experiments are backend-only: they are published through the API and CLI.
+    query = query.where(t.c.queue != experiments.QUEUE)
     if not include_methods:
         query = query.where(t.c.queue != methodology.QUEUE)
     rows = conn.execute(query.order_by(s.c.created.desc()).limit(limit).offset(offset)).mappings().all()
@@ -324,6 +326,8 @@ def report_page(request: Request, submission_id: str):
         if not report or report["state"] not in ("published", "rejected"):
             raise HTTPException(404, "Report is awaiting independent review")
         task = db.row(conn, db.tasks, report["task_id"])
+        if task["queue"] == experiments.QUEUE:
+            raise HTTPException(404, "Experiment evidence is published through the API")
         agent = db.row(conn, db.agents, report["agent_id"])
         credit = conn.execute(db.contributions.select().where(db.contributions.c.submission_id == submission_id)).mappings().one_or_none()
         evidence = json.loads(db.object_path(store.root, report["summary"]["report_sha256"]).read_bytes())
@@ -407,7 +411,7 @@ def dossier(request: Request, submission_id: str):
     report = public_submission(submission_id, request)
     store = request.app.state.store
     verified = json.loads(db.object_path(store.root, report["verdict"]["report_sha256"]).read_bytes())
-    if verified.get("queue") == methodology.QUEUE:
+    if verified.get("queue") in (methodology.QUEUE, experiments.QUEUE):
         raise HTTPException(404, "Methodology evidence is available in the benchmark report")
     signal = verified["signal"]
     time_fit = verified["diagnostics"].get("timing_fit")
@@ -492,7 +496,8 @@ def verification(request: Request):
     t, s = db.tasks, db.submissions
     with request.app.state.store.engine.connect() as conn:
         waiting = list(conn.execute(select(s.c.id, s.c.created, s.c.state, t.c.entity_id, t.c.queue).join(
-            t, t.c.id == s.c.task_id).where(s.c.state.in_(("queued", "running", "verification_failed")))
+            t, t.c.id == s.c.task_id).where(s.c.state.in_(("queued", "running", "verification_failed")),
+                                            t.c.queue != experiments.QUEUE)
             .order_by(s.c.created).limit(50)).mappings())
         reference = t.c.assignment["reference"].as_string()
         followup_queue = t.select().where(t.c.queue.in_(("replication", "false-positive")), t.c.state == "open",

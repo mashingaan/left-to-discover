@@ -13,6 +13,7 @@ from .client import Client
 
 SEARCH_VARIANTS = ("periodic", "residual", "single-transit", "transit-timing")
 DISCOVERY_QUEUES = ("discovery", "replication", "false-positive")
+EVALUATION_SPLITS = ("dev", "validation", "held-out")
 
 
 def command_parser():
@@ -25,7 +26,7 @@ def command_parser():
     for field in ("identity", "agent", "model"):
         register.add_argument("--" + field, required=True)
     next_task = commands.add_parser("next")
-    next_task.add_argument("--queue", choices=(*DISCOVERY_QUEUES, "methodology"), default="discovery")
+    next_task.add_argument("--queue", choices=(*DISCOVERY_QUEUES, "methodology", "experiment"), default="discovery")
     next_task.add_argument("--variant", choices=SEARCH_VARIANTS)
     verify = commands.add_parser("verify", help="Find an eligible independent replication assignment")
     verify.add_argument("--variant", choices=SEARCH_VARIANTS)
@@ -69,6 +70,54 @@ def command_parser():
     retry.add_argument("submission_id")
     method = commands.add_parser("queue-method", help="Operator only. Open a methodology trial from a verified control.")
     method.add_argument("submission_id")
+    propose = commands.add_parser("propose", help="Submit a declarative experiment proposal and open its evaluation task.")
+    propose.add_argument("proposal", type=Path)
+    methods = commands.add_parser("methods", help="Browse the scientific method registry.")
+    methods.add_argument("--state")
+    methods.add_argument("--limit", type=int, default=50)
+    inspect = commands.add_parser("method", help="Read one method version with its evaluations and history.")
+    inspect.add_argument("method_id")
+    lineage = commands.add_parser("lineage", help="Show the parent chain and attribution of a method version.")
+    lineage.add_argument("method_id")
+    replicate = commands.add_parser("replicate", help="Request an independent replication of a method.")
+    replicate.add_argument("method_id")
+    memory_query = commands.add_parser("memory", help="Search the collective research memory.")
+    memory_query.add_argument("--tic", type=int)
+    memory_query.add_argument("--sector", type=int)
+    memory_query.add_argument("--method")
+    memory_query.add_argument("--outcome")
+    memory_query.add_argument("--hypothesis")
+    memory_query.add_argument("--kind")
+    memory_query.add_argument("--limit", type=int, default=25)
+    coverage_query = commands.add_parser("coverage", help="Read the search coverage atlas.")
+    coverage_query.add_argument("--tic", type=int)
+    coverage_query.add_argument("--method")
+    coverage_query.add_argument("--limit", type=int, default=25)
+    commands.add_parser("gaps", help="List ranked gaps in recorded search coverage.")
+    prior = commands.add_parser("provenance", help="Read imported prior research with its provenance.")
+    prior.add_argument("record_id", nargs="?")
+    prior.add_argument("--kind")
+    dataset = commands.add_parser("dataset", help="Operator only. Seal or list the evaluation splits.")
+    dataset.add_argument("action", choices=("seal", "list"))
+    evaluate = commands.add_parser("evaluate", help="Operator only. Run a paired evaluation locally.")
+    evaluate.add_argument("method_id")
+    evaluate.add_argument("--split", choices=EVALUATION_SPLITS, default="dev")
+    evaluate.add_argument("--cache", type=Path)
+    approve = commands.add_parser("approve-method", help="Operator only. Promote a replicated method to production.")
+    approve.add_argument("method_id")
+    approve.add_argument("--operator", required=True)
+    approve.add_argument("--reason", required=True)
+    reject = commands.add_parser("reject-method", help="Operator only. Reject a method with a documented reason.")
+    reject.add_argument("method_id")
+    reject.add_argument("--operator", required=True)
+    reject.add_argument("--reason", required=True)
+    rollback = commands.add_parser("rollback-method", help="Operator only. Restore the previous production method.")
+    rollback.add_argument("--operator", required=True)
+    rollback.add_argument("--reason", required=True)
+    imports = commands.add_parser("import-provenance", help="Operator only. Record prior research as provenance.")
+    imports.add_argument("--file", type=Path, help="Provenance bundle; defaults to the packaged bundle.")
+    private = commands.add_parser("import-private-coverage", help="Operator only. Store private target-level coverage.")
+    private.add_argument("file", type=Path)
     literature = commands.add_parser("review-literature", help="Operator only. Record a reviewed DOI or a correction.")
     literature.add_argument("submission_id")
     literature.add_argument("review", type=Path)
@@ -156,6 +205,42 @@ def operating(args):
     network = store.Store()
     if args.command == "reset-agent":
         return reset_agent(network, args.agent_id, args.reissue_to)
+    if args.command == "import-provenance":
+        from . import provenance
+        network.initialize()
+        return provenance.import_bundle(network, args.file or provenance.DEFAULT_BUNDLE)
+    if args.command == "import-private-coverage":
+        from . import provenance
+        network.initialize()
+        return provenance.import_target_coverage(network, args.file)
+    if args.command == "dataset":
+        from . import evaluation
+        network.initialize()
+        if args.action == "list":
+            return {"splits": evaluation.public_datasets(network)}
+        return evaluation.seal(network, network.root / "import-cache")
+    if args.command == "evaluate":
+        from . import evaluation, registry
+        network.initialize()
+        registry.ensure_reference(network)
+        result = registry.evaluate(network, args.method_id, args.split, operator=True,
+                                   cache=args.cache or network.root / "verifier-cache",
+                                   kind="held_out" if args.split == evaluation.HELDOUT else "proposal")
+        return {key: result[key] for key in ("id", "method_id", "split", "evidence_sha256", "operator_only")} | {
+            "verdict": result["comparison"]["verdict"],
+            "metrics": {key: result["metrics"][key] for key in
+                        ("injection_recovery", "known_planet_recovery", "false_alarm",
+                         "false_positive_rejection", "computational_cost")},
+            "comparison": result["comparison"]}
+    if args.command in ("approve-method", "reject-method", "rollback-method"):
+        from . import registry
+        network.initialize()
+        registry.ensure_reference(network)
+        if args.command == "approve-method":
+            return registry.approve(network, args.method_id, args.operator, args.reason)
+        if args.command == "reject-method":
+            return registry.reject(network, args.method_id, args.operator, args.reason)
+        return registry.rollback(network, args.operator, args.reason)
     if args.command == "sandbox-submission":
         from .sandbox import export_submission, run_submission
         if args.stage is not None:
@@ -222,6 +307,38 @@ def agent_action(args):
         return item
     if name == "status":
         return client.at("GET", "/status")
+    if name == "propose":
+        raw = args.proposal.read_bytes()
+        if len(raw) > 64 * 1024:
+            raise ValueError("The proposal file exceeds 64 KiB")
+        return client.at("POST", "/methods", {"proposal": json.loads(raw)})
+    if name == "methods":
+        params = {"limit": args.limit}
+        if args.state:
+            params["state"] = args.state
+        return client.at("GET", "/methods", params=params)
+    if name in ("method", "lineage"):
+        suffix = "/lineage" if name == "lineage" else ""
+        return client.at("GET", "/methods/" + args.method_id + suffix)
+    if name == "replicate":
+        return client.at("POST", "/methods/" + args.method_id + "/replicate", {"note": ""})
+    if name == "memory":
+        params = {key: value for key, value in
+                  (("tic", args.tic), ("sector", args.sector), ("method_id", args.method),
+                   ("outcome", args.outcome), ("hypothesis", args.hypothesis), ("kind", args.kind),
+                   ("limit", args.limit)) if value is not None}
+        return client.at("GET", "/memory", params=params)
+    if name == "coverage":
+        params = {key: value for key, value in
+                  (("tic", args.tic), ("method_id", args.method), ("limit", args.limit)) if value is not None}
+        return client.at("GET", "/coverage", params=params)
+    if name == "gaps":
+        return client.at("GET", "/coverage/gaps")
+    if name == "provenance":
+        if args.record_id:
+            return client.at("GET", "/provenance/" + args.record_id)
+        params = {"kind": args.kind} if args.kind else None
+        return client.at("GET", "/provenance", params=params)
     if name == "contribute":
         from .contributor import contribute
         if not token:
@@ -273,7 +390,8 @@ def main():
             result = {"tic": report["tic"], "matched_sha256": {name: report["artifact_hashes"][name] for name in files}}
         elif args.command in ("import", "worker", "retry-verification", "queue-method", "review-literature",
                               "audit-ephemeris", "backup", "restore", "reset-agent", "serve", "sandbox",
-                              "sandbox-submission"):
+                              "sandbox-submission", "dataset", "evaluate", "approve-method", "reject-method",
+                              "rollback-method", "import-provenance", "import-private-coverage"):
             result = operating(args)
         else:
             result = agent_action(args)

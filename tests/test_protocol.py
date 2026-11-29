@@ -225,7 +225,8 @@ async def exercise(network, monkeypatch, variant):
             next_search = (await client.get(root + "/next", headers=second)).json()["task"]
             assert next_search["id"] == repeated_search["id"]
             assert next_search["priority_evaluation"]["review_discount"] == -7
-            assert next_search["priority_evaluation"]["effective"] == 8
+            assert next_search["priority_evaluation"]["coverage_value"] == 6
+            assert next_search["priority_evaluation"]["effective"] == 14
             if variant == "periodic":
                 search_path = root + "/tasks/" + repeated_search["id"]
                 assert (await client.post(search_path + "/claim", headers=first)).status_code == 200
@@ -549,7 +550,8 @@ def test_literature_review_history(network, monkeypatch):
         with pytest.raises(ValueError, match="Evidence SHA-256 mismatch"):
             backup.restore(empty, damaged)
         with empty.engine.connect() as conn:
-            assert all(conn.execute(table.select().limit(1)).first() is None for table in store.schema.tables.values())
+            assert all(conn.execute(table.select().limit(1)).first() is None
+                       for name, table in store.schema.tables.items() if name not in backup.SYSTEM_TABLES)
         assert backup.restore(empty, saved)["tables"] == manifest["tables"]
 
     asyncio.run(exercise())

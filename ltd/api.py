@@ -13,7 +13,7 @@ from pydantic import BaseModel, StringConstraints
 from sqlalchemy import func, select
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
-from . import allocation, ephemeris_audit, literature, programs, store as db
+from . import allocation, coverage, ephemeris_audit, evaluation, experiments, literature, memory, programs, provenance, registry, store as db
 
 api = APIRouter(prefix="/api/v1")
 MAX_UPLOAD = 18 * 1024 * 1024
@@ -106,10 +106,17 @@ def available(agent, queue):
             query = query.where(~select(source.c.id).join(owner, source.c.agent_id == owner.c.id)
                                 .where(source.c.id == initial, (owner.c.id == agent["id"])
                                        | (func.lower(owner.c.identity) == agent["identity"].lower())).exists())
+    if queue == experiments.QUEUE:
+        # A method's contributor cannot independently replicate its own result.
+        authored = select(db.methods.c.id).where(
+            db.methods.c.id == table.c.assignment["method_id"].as_string(),
+            db.methods.c.agent_id == agent["id"]).exists()
+        replication = table.c.assignment["kind"].as_string() == "replication"
+        query = query.where(~replication | ~authored)
     return query
 
 
-Queue = Literal["discovery", "replication", "false-positive", "methodology"]
+Queue = Literal["discovery", "replication", "false-positive", "methodology", "experiment"]
 
 
 @api.get("/next", tags=["Tasks"])
@@ -125,8 +132,10 @@ def next_task(request: Request, queue: Queue = "discovery", variant: str | None 
         if variant is not None:
             query = query.where(db.tasks.c.variant == variant)
         task = conn.execute(allocation.ranked(query).limit(1)).mappings().one_or_none()
-        result = {**db.task_payload(task), "priority_evaluation": allocation.priority_breakdown(task)} if task else None
-        return {"task": result}
+        if not task:
+            return {"task": None}
+        return {"task": {**db.task_payload(task), "priority_evaluation": allocation.priority_breakdown(task),
+                         "prior_research": memory.summary_for_task(conn, task)}}
 
 
 @api.post("/tasks/{task_id}/claim", tags=["Tasks"])
@@ -386,13 +395,146 @@ def target_catalog(request: Request, q: str = "", offset: int = 0):
         return [dict(item) for item in targets]
 
 
+# --- collective intelligence -------------------------------------------------
+
+MethodID = Annotated[str, StringConstraints(pattern=r"^[A-Za-z0-9][A-Za-z0-9_.-]{2,119}$")]
+ProposalNote = Annotated[str, StringConstraints(strip_whitespace=True, max_length=3000)]
+
+
+class ProposalRequest(BaseModel):
+    proposal: dict
+
+
+class ReplicationRequest(BaseModel):
+    note: ProposalNote = ""
+
+
+@api.get("/experiment/schema", tags=["Collective research"])
+def experiment_schema(request: Request):
+    return {**experiments.describe(), "datasets": evaluation.public_datasets(network(request)),
+            "queue": experiments.QUEUE}
+
+
+@api.get("/datasets", tags=["Collective research"])
+def datasets(request: Request):
+    return {"splits": evaluation.public_datasets(network(request)),
+            "held_out_policy": ("The held-out split is operator-controlled. Its target list and labels are "
+                                "never returned by this API.")}
+
+
+@api.get("/methods", tags=["Collective research"])
+def method_list(request: Request, state: str | None = None, limit: int = 50):
+    if state is not None and state not in registry.STATES:
+        fail(422, "Unknown method state")
+    return {"methods": registry.browse(network(request), state, max(1, min(limit, 100))),
+            "states": list(registry.STATES)}
+
+
+@api.get("/methods/{method_id}", tags=["Collective research"])
+def method_detail(method_id: MethodID, request: Request):
+    try:
+        return registry.public(network(request), method_id)
+    except ValueError:
+        fail(404, "Unknown method")
+
+
+@api.get("/methods/{method_id}/lineage", tags=["Collective research"])
+def method_lineage(method_id: MethodID, request: Request):
+    chain = registry.contributor_lineage(network(request), method_id)
+    if not chain:
+        fail(404, "Unknown method")
+    return {"method_id": method_id, "lineage": chain}
+
+
+@api.post("/methods", status_code=201, tags=["Collective research"])
+def method_create(request: Request, body: ProposalRequest, authorization: str | None = Header(None)):
+    agent = authorize(request, authorization, limit=10)
+    try:
+        return registry.create(network(request), agent, body.proposal)
+    except ValueError as error:
+        fail(422, str(error))
+
+
+@api.post("/methods/{method_id}/replicate", status_code=201, tags=["Collective research"])
+def method_replicate(method_id: MethodID, request: Request, body: ReplicationRequest,
+                     authorization: str | None = Header(None)):
+    agent = authorize(request, authorization, limit=10)
+    try:
+        task = registry.request_replication(network(request), method_id, agent)
+    except ValueError as error:
+        fail(422, str(error))
+    return {"task": db.task_payload(task)}
+
+
+@api.get("/evaluations/{evaluation_id}", tags=["Collective research"])
+def evaluation_detail(evaluation_id: OpaqueID, request: Request):
+    with network(request).engine.connect() as conn:
+        row = db.row(conn, db.evaluations, evaluation_id)
+    if not row or row["operator_only"]:
+        fail(404, "Unknown evaluation")
+    return evaluation.public_evaluation(row, include_targets=True)
+
+
+@api.get("/memory", tags=["Collective research"])
+def research_memory(request: Request, tic: int | None = None, sector: int | None = None,
+                    method_id: str | None = None, outcome: str | None = None,
+                    hypothesis: str | None = None, kind: str | None = None, limit: int = 50):
+    if (tic is not None and not 0 < tic < 10 ** 16) or (sector is not None and not 0 < sector < 1000):
+        fail(422, "Invalid target or sector")
+    if hypothesis is not None and len(hypothesis) > 2000:
+        fail(422, "Hypothesis query is too long")
+    with network(request).engine.connect() as conn:
+        rows = memory.query(conn, tic=tic, sector=sector, method_id=method_id, outcome=outcome,
+                            hypothesis=hypothesis, kind=kind, limit=limit)
+    return {"findings": [memory.public_row(row) for row in rows],
+            "note": ("Only independently reviewed submissions and trusted evaluations are recorded. "
+                     "An empty result is not evidence that nothing was tried.")}
+
+
+@api.get("/coverage", tags=["Collective research"])
+def search_coverage(request: Request, tic: int | None = None, method_id: str | None = None, limit: int = 50):
+    if tic is not None and not 0 < tic < 10 ** 16:
+        fail(422, "Invalid target")
+    with network(request).engine.connect() as conn:
+        return {"coverage": coverage.query(conn, tic=tic, method_id=method_id, limit=max(1, min(limit, 100))),
+                "interpretation": coverage.INTERPRETATION,
+                "note": ("A bounded negative search is not proof that a target has no planets. Sensitivity is "
+                         "reported only where injection recovery calibrated it.")}
+
+
+@api.get("/coverage/gaps", tags=["Collective research"])
+def coverage_gaps(request: Request, limit: int = 25):
+    with network(request).engine.connect() as conn:
+        return {"gaps": coverage.gaps(conn, max(1, min(limit, 100))),
+                "note": "Ranked by declared heuristic, not a calibrated information gain."}
+
+
+@api.get("/provenance", tags=["Collective research"])
+def provenance_list(request: Request, kind: str | None = None, limit: int = 50):
+    if kind is not None and kind not in provenance.KINDS:
+        fail(422, "Unknown provenance kind")
+    store = network(request)
+    return {"records": provenance.public_records(store, kind, max(1, min(limit, 100))),
+            "summary": provenance.summary(store)}
+
+
+@api.get("/provenance/{record_id}", tags=["Collective research"])
+def provenance_detail(record_id: str, request: Request):
+    if not re.fullmatch(r"ext\.[a-z0-9.-]{1,60}", record_id):
+        fail(404, "Unknown provenance record")
+    try:
+        return provenance.record(network(request), record_id)
+    except ValueError:
+        fail(404, "Unknown provenance record")
+
+
 def create_app(store=None):
     from . import sponsorship
-
     @asynccontextmanager
     async def lifespan(application):
         application.state.store = store or db.Store()
         application.state.store.initialize()
+        registry.ensure_reference(application.state.store)
         yield
         application.state.store.engine.dispose()
 

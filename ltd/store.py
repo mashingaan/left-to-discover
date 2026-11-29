@@ -16,7 +16,8 @@ ROOT = Path(os.environ.get("LTD_DATA", ".ltd")).resolve()
 DATABASE = os.environ.get("LTD_DATABASE", "sqlite:///" + ROOT.joinpath("network.sqlite").as_posix())
 LEASE_SECONDS = 1800
 MAX_LEASE_SECONDS = 14400
-SCORING_VERSION = "0.2"
+SCORING_VERSION = "0.3"
+SCHEMA_VERSION = "2026-11-collective-intelligence"
 
 schema = MetaData()
 agents = Table("agents", schema,
@@ -120,7 +121,137 @@ sponsor_payments = Table("sponsor_payments", schema,
                          Column("created", Float, nullable=False),
                          Column("verified_at", Float),
                          UniqueConstraint("network", "txid", name="uq_sponsor_payment_transaction"))
+schema_migrations = Table("schema_migrations", schema,
+                          Column("version", String(64), primary_key=True),
+                          Column("applied", Float, nullable=False))
+datasets = Table("datasets", schema,
+                 Column("id", String(64), primary_key=True),
+                 Column("name", String(40), nullable=False),
+                 Column("split", String(20), nullable=False, unique=True),
+                 Column("version", String(20), nullable=False),
+                 Column("manifest", JSON, nullable=False),
+                 Column("manifest_sha256", String(64), nullable=False),
+                 Column("sealed", Integer, nullable=False),
+                 Column("created", Float, nullable=False))
+methods = Table("methods", schema,
+                Column("id", String(120), primary_key=True),
+                Column("family", String(40), nullable=False),
+                Column("parent_id", String(120), index=True),
+                Column("agent_id", ForeignKey("agents.id"), index=True),
+                Column("hypothesis", Text, nullable=False),
+                Column("hypothesis_key", String(64), nullable=False, index=True),
+                Column("proposal", JSON, nullable=False),
+                Column("proposal_sha256", String(64), nullable=False, unique=True),
+                Column("implementation_sha256", String(64), nullable=False),
+                Column("parameter_sha256", String(64), nullable=False),
+                Column("dataset_provenance", JSON, nullable=False),
+                Column("state", String(32), nullable=False, index=True),
+                Column("decision", JSON, nullable=False),
+                Column("limitations", JSON, nullable=False),
+                Column("superseded_by", String(120)),
+                Column("created", Float, nullable=False),
+                Column("updated", Float, nullable=False))
+evaluations = Table("evaluations", schema,
+                    Column("id", String(32), primary_key=True),
+                    Column("method_id", String(120), nullable=False, index=True),
+                    Column("dataset_id", ForeignKey("datasets.id"), nullable=False, index=True),
+                    Column("split", String(20), nullable=False, index=True),
+                    Column("kind", String(24), nullable=False),
+                    Column("agent_id", ForeignKey("agents.id"), index=True),
+                    Column("seed", Integer, nullable=False),
+                    Column("harness_version", String(40), nullable=False),
+                    Column("metrics", JSON, nullable=False),
+                    Column("comparison", JSON),
+                    Column("evidence_sha256", String(64), nullable=False),
+                    Column("state", String(24), nullable=False),
+                    Column("operator_only", Integer, nullable=False),
+                    Column("created", Float, nullable=False))
+replications = Table("replications", schema,
+                     Column("id", String(32), primary_key=True),
+                     Column("method_id", String(120), nullable=False, index=True),
+                     Column("source_evaluation_id", ForeignKey("evaluations.id"), nullable=False),
+                     Column("evaluation_id", ForeignKey("evaluations.id"), index=True),
+                     Column("agent_id", ForeignKey("agents.id"), nullable=False, index=True),
+                     Column("task_id", ForeignKey("tasks.id")),
+                     Column("state", String(24), nullable=False, index=True),
+                     Column("agreement", JSON),
+                     Column("created", Float, nullable=False))
+method_approvals = Table("method_approvals", schema,
+                         Column("id", String(32), primary_key=True),
+                         Column("method_id", String(120), nullable=False, index=True),
+                         Column("action", String(24), nullable=False),
+                         Column("operator", String(80), nullable=False),
+                         Column("reason", Text, nullable=False),
+                         Column("evidence", JSON, nullable=False),
+                         Column("created", Float, nullable=False))
+production_methods = Table("production_methods", schema,
+                           Column("key", String(40), primary_key=True),
+                           Column("method_id", String(120), nullable=False),
+                           Column("operator", String(80), nullable=False),
+                           Column("updated", Float, nullable=False))
+research_memory = Table("research_memory", schema,
+                        Column("id", String(32), primary_key=True),
+                        Column("entity_id", String(90), index=True),
+                        Column("tic", Integer, index=True),
+                        Column("sectors", JSON, nullable=False),
+                        Column("kind", String(32), nullable=False, index=True),
+                        Column("method_id", String(120), index=True),
+                        Column("method_version", String(20), nullable=False),
+                        Column("hypothesis_key", String(64), index=True),
+                        Column("outcome", String(40), nullable=False, index=True),
+                        Column("signal", JSON, nullable=False),
+                        Column("data_sha256", JSON, nullable=False),
+                        Column("limitations", JSON, nullable=False),
+                        Column("follow_up", JSON, nullable=False),
+                        Column("evidence", JSON, nullable=False),
+                        Column("dedupe_key", String(64), nullable=False, unique=True),
+                        Column("created", Float, nullable=False))
+search_coverage = Table("search_coverage", schema,
+                        Column("entity_id", String(90), primary_key=True),
+                        Column("method_id", String(120), primary_key=True),
+                        Column("tic", Integer, nullable=False, index=True),
+                        Column("sectors", JSON, nullable=False),
+                        Column("baseline_days", Float, nullable=False),
+                        Column("period_min_days", Float, nullable=False),
+                        Column("period_max_days", Float, nullable=False),
+                        Column("duration_min_days", Float, nullable=False),
+                        Column("duration_max_days", Float, nullable=False),
+                        Column("threshold_snr", Float, nullable=False),
+                        Column("sensitivity", JSON, nullable=False),
+                        Column("limitations", JSON, nullable=False),
+                        Column("unsearched", JSON, nullable=False),
+                        Column("interpretation", String(120), nullable=False),
+                        Column("updated", Float, nullable=False))
+method_contributions = Table("method_contributions", schema,
+                             Column("id", String(32), primary_key=True),
+                             Column("method_id", String(120), nullable=False, index=True),
+                             Column("agent_id", ForeignKey("agents.id"), nullable=False, index=True),
+                             Column("kind", String(48), nullable=False),
+                             Column("points", Integer, nullable=False),
+                             Column("basis", JSON, nullable=False),
+                             Column("created", Float, nullable=False))
+provenance_records = Table("provenance_records", schema,
+                           Column("id", String(80), primary_key=True),
+                           Column("kind", String(32), nullable=False, index=True),
+                           Column("title", String(200), nullable=False),
+                           Column("source_repository", String(300), nullable=False),
+                           Column("source_commit", String(64), nullable=False),
+                           Column("source_artifact", String(300), nullable=False),
+                           Column("record_date", String(40), nullable=False),
+                           Column("visibility", String(16), nullable=False, index=True),
+                           Column("payload", JSON, nullable=False),
+                           Column("payload_sha256", String(64), nullable=False),
+                           Column("created", Float, nullable=False))
+provenance_imports = Table("provenance_imports", schema,
+                           Column("id", String(32), primary_key=True),
+                           Column("bundle", String(200), nullable=False),
+                           Column("bundle_sha256", String(64), nullable=False),
+                           Column("records", Integer, nullable=False),
+                           Column("skipped", Integer, nullable=False),
+                           Column("created", Float, nullable=False))
 Index("ix_tasks_queue_state_priority", tasks.c.queue, tasks.c.state, tasks.c.priority)
+Index("ix_memory_tic_kind", research_memory.c.tic, research_memory.c.kind)
+Index("ix_evaluations_method_split", evaluations.c.method_id, evaluations.c.split)
 
 
 def engine_for(url):
@@ -141,6 +272,15 @@ class Store:
 
     def initialize(self):
         schema.create_all(self.engine)
+        with self.write() as conn:
+            conn.execute(native_insert(conn, schema_migrations).values(
+                version=SCHEMA_VERSION, applied=timestamp()).on_conflict_do_nothing(
+                index_elements=[schema_migrations.c.version]))
+
+    def migrations(self):
+        with self.engine.connect() as conn:
+            return [dict(row) for row in conn.execute(
+                schema_migrations.select().order_by(schema_migrations.c.applied)).mappings()]
 
     @contextmanager
     def write(self):

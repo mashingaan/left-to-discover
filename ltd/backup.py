@@ -15,6 +15,7 @@ FORMAT = "left-to-discover-backup-v1"
 CHUNK = 512 * 1024
 TABLE_ROWS = 250
 SPONSOR_TABLES = {db.sponsors.name, db.sponsor_payments.name}
+SYSTEM_TABLES = {db.schema_migrations.name}
 
 
 def table_entry(table):
@@ -36,6 +37,8 @@ def references(table, row):
         yield row["citation"]["metadata_sha256"]
     elif table is db.sponsors and row["logo_sha256"]:
         yield row["logo_sha256"]
+    elif table is db.evaluations and row["evidence_sha256"]:
+        yield row["evidence_sha256"]
 
 
 def checked_copy(source, target, checksum):
@@ -58,6 +61,8 @@ def write_tables(store, archive):
         else:
             raise ValueError("Backups support SQLite and PostgreSQL")
         for table in db.schema.sorted_tables:
+            if table.name in SYSTEM_TABLES:
+                continue
             count, sha = 0, hashlib.sha256()
             query = select(table).order_by(*table.primary_key.columns)
             with archive.open(table_entry(table), "w", force_zip64=True) as output:
@@ -163,7 +168,7 @@ def restore(store, source):
                 raise ValueError("Unsupported backup format")
             tables = manifest.get("tables")
             current = set(db.schema.tables)
-            if not isinstance(tables, dict) or set(tables) not in (current, current - SPONSOR_TABLES):
+            if not isinstance(tables, dict) or not set(tables) <= current - SYSTEM_TABLES:
                 raise ValueError("Backup tables do not match this release")
             members = {"manifest.json", *(table_entry(db.schema.tables[name]) for name in tables)}
             if not members <= names:
@@ -175,6 +180,8 @@ def restore(store, source):
                                            for table in db.schema.sorted_tables)
                     conn.exec_driver_sql(f"LOCK TABLE {tables_sql} IN SHARE ROW EXCLUSIVE MODE")
                 for table in db.schema.sorted_tables:
+                    if table.name in SYSTEM_TABLES:
+                        continue
                     if conn.execute(select(table).limit(1)).first() is not None:
                         raise ValueError("Restore requires an empty coordinator database")
                 checksums = read_tables(conn, archive, manifest)
