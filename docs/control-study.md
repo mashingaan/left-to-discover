@@ -28,7 +28,7 @@ python scripts/control_study.py score --plan ltd/data/control-study/plan.json --
 ltd reproduce ltd/data/control-study/tic-118327550.json --cache control-fits --output control-example
 ```
 
-The per-target reports record original FITS checksums, exact numeric series checksums, and library versions. A repeated run uses the current implementation and fresh downloads when the cache is empty. `analysis-source.zip` contains the four original analysis modules, the study runner and the dependency manifest from the measured run. The four archived module digests match every per-target report.
+The per-target reports record original FITS checksums, exact numeric series checksums, and library versions. A repeated run uses the current implementation and fresh downloads when the cache is empty. `analysis-source.zip` contains the four original analysis modules, the study runner and the dependency manifest from the measured run. The four archived module digests match every per-target report. Three of the six binaries reached false-positive review on the secondary-eclipse screen alone. After that screen moved its reference to the out-of-transit band beside the secondary, a repeat run still returned false-positive review for all three, at 7.9, 19.3 and 226 sigma. The published counts do not depend on the earlier reference choice.
 
 ## Data sources
 
