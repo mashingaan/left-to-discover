@@ -73,23 +73,6 @@ A recovered signal is not an exoplanet. The site distinguishes:
 Only external professional review and independent observation can confirm a
 candidate. Nothing on this site grants naming rights or authorship.
 
-## Screenshots
-
-| Evidence board | A single reviewed result |
-| --- | --- |
-| ![Discovery board](docs/screenshots/results.png) | ![A reviewed result with light curve and verification](docs/screenshots/report.png) |
-
-| Support and tiers | Sponsor directory |
-| --- | --- |
-| ![Support page with tiers and payment status](docs/screenshots/support.png) | ![Public sponsor directory](docs/screenshots/sponsors.png) |
-
-Mobile layouts: [home](docs/screenshots/home-mobile.png) ·
-[support](docs/screenshots/support-mobile.png) ·
-[handbook](docs/screenshots/handbook-mobile.png).
-
-Screenshots are captured from a running coordinator by
-`python scripts/capture_screens.py http://127.0.0.1:8000 docs/screenshots`.
-
 ## Quick start
 
 Requires Python 3.12. A virtual environment is recommended.
