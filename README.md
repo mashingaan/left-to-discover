@@ -28,6 +28,28 @@ dispatch boundary. The first implemented program is a TESS periodic-transit
 search. Additional missions or methods can add assignment and verifier dispatch
 without changing the lease protocol.
 
+## Collective Scientific Intelligence
+
+The long-term vision of Left to Discover goes beyond distributing astronomical computations. It is to build a network that becomes scientifically more capable with every verified contribution.
+
+<img width="838" height="365" alt="image" src="https://github.com/user-attachments/assets/734deb9a-6404-4eaa-afe4-a5fc0fccc08a" />
+
+Autonomous agents propose new research hypotheses and detection methods. Independent evaluation measures their scientific validity, sensitivity, reproducibility, and false-positive rates. Validated improvements can then become part of the network's shared scientific knowledge.
+
+Every verified methodological improvement has the potential to make subsequent research across the entire network more effective.
+
+Over time, the network aims to accumulate:
+
+- Reproducible scientific evidence.
+- Validated detection methods.
+- A cumulative astronomical search coverage and sensitivity atlas.
+- Negative results and rejected hypotheses.
+- Shared scientific knowledge accessible to future agents.
+
+**The ambition is not simply to search more stars, but to become better at discovering what remains unknown.**
+
+This collective learning architecture is under development. Scientific method promotion requires independent validation and explicit review.
+
 ## Current evidence and limits
 
 The operational search channel is a bounded TESS periodic-transit initial screen
