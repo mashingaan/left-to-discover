@@ -280,7 +280,10 @@ def test_lifecycle_reaches_operator_review_and_rolls_back(network, monkeypatch):
     assert rolled["id"] == registry.REFERENCE_ID and rolled["state"] == "approved"
     history = registry.public(network, created["id"])
     assert history["state"] == "superseded" and history["superseded_by"] == registry.REFERENCE_ID
-    assert history["lineage"] if "lineage" in history else registry.contributor_lineage(network, created["id"])
+    assert registry.contributor_lineage(network, created["id"])[0]["id"] == created["id"]
+    with pytest.raises(ValueError, match="cannot be re-evaluated"):
+        registry.evaluate(network, created["id"], "dev", agent_id="a" * 32)
+    assert registry.production(network)["method_id"] == registry.REFERENCE_ID
 
 
 def test_rejection_is_recorded_and_never_promoted(network, monkeypatch):
@@ -325,6 +328,23 @@ def test_held_out_split_is_operator_only(network, monkeypatch):
                                   "assignment": {"split": evaluation.HELDOUT}}, network.root,
                                  {"id": created["id"], "proposal": PROPOSAL,
                                   "proposal_sha256": created["proposal_sha256"]})
+    # The held-out manifest is private, and even its stored metrics hide target detail.
+    private = network.root / evaluation.HOLDOUT_FILE
+    assert private.exists()
+    if os.name != "nt":
+        assert not private.stat().st_mode & 0o077
+    with network.write() as conn:
+        conn.execute(store.evaluations.insert().values(
+            id=store.identifier(), method_id=created["id"], dataset_id=held["id"], split=evaluation.HELDOUT,
+            kind="held_out", agent_id=None, seed=evaluation.DEFAULT_SEED,
+            harness_version=experiments.VERSION, metrics={"n_targets": 5, "per_target": [{"tic": 1}]},
+            comparison=None, evidence_sha256="0" * 64, state="recorded", operator_only=1,
+            created=store.timestamp()))
+    with network.engine.connect() as conn:
+        row = conn.execute(store.evaluations.select().where(
+            store.evaluations.c.split == evaluation.HELDOUT)).mappings().one()
+    published = evaluation.public_evaluation(row, include_targets=True)
+    assert "per_target" not in published["metrics"] and "per_target" not in published
 
 
 def test_injection_epochs_depend_on_seed():
