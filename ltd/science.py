@@ -286,6 +286,35 @@ def out_of_transit(delta, duration, period):
     return (np.abs(delta) > duration) & (np.abs(delta) < min(4 * duration, 0.35 * period))
 
 
+def secondary_window(period, window):
+    """A detrending window long enough that the filter cannot shape the transit.
+
+    A median filter comparable to the orbital period absorbs part of a transit
+    and leaves a broad feature half an orbit away, which the secondary screen
+    then reports as an eclipse. That only happens once the window reaches half
+    the orbit, and two periods of separation removes it. Longer periods keep the
+    search window, which is already well below their orbit.
+    """
+    return 2 * period if window >= period / 2 else window
+
+
+def secondary_at_half_period(raws, signal, window):
+    """Re-measure the phase-0.5 depth on photometry the filter cannot distort.
+
+    Returns None when the search window already sits well below the orbit, so
+    the caller keeps the value the diagnostics already computed.
+    """
+    forced = secondary_window(signal["period_days"], window)
+    if forced <= window:
+        return None
+    merged = np.concatenate([preprocess(raw, forced) for raw in raws])
+    merged = merged[np.argsort(merged[:, 0])]
+    merged = merged[np.r_[True, np.diff(merged[:, 0]) > 1e-8]]
+    period, duration = signal["period_days"], signal["duration_days"]
+    delta = phase(merged[:, 0], period, signal["epoch_btjd"] + period / 2)
+    return band_depth(merged[:, 1], np.abs(delta) < duration / 2, out_of_transit(delta, duration, period))
+
+
 def diagnostics(t, y, dy, s, sector):
     p, e, d = s["period_days"], s["epoch_btjd"], s["duration_days"]
     delta = phase(t, p, e)
@@ -368,7 +397,7 @@ def classify(signal, stats, hits, *, min_snr=MIN_SNR, min_events=MIN_EVENTS):
 
 def analyze(task, cache, mode="discovery", draws=0, use_tls=False, pixel_vetting=False, catalog_snapshot=None):
     tic, program = task["tic"], task["program"]
-    products, curves, metadata = [], [], None
+    products, curves, metadata, raws = [], [], None, []
     single = program == single_transit.VARIANT
     timed = program == timing.VARIANT
     width = (2.25 if single or timed else 0.9) if mode == "replay" else (1.5 if single or timed else 0.65)
@@ -379,6 +408,7 @@ def analyze(task, cache, mode="discovery", draws=0, use_tls=False, pixel_vetting
             raise ValueError(f"Archive SHA-256 mismatch for {observation['uri']}")
         raw, meta = read_product(payload, tic, observation["sector"], observation["pipeline"])
         metadata = metadata or meta
+        raws.append(raw)
         processed = preprocess(raw, width)
         label = np.full(len(processed), observation["sector"])
         products.append({**observation, "sha256": checksum, "bytes": len(payload),
@@ -422,6 +452,13 @@ def analyze(task, cache, mode="discovery", draws=0, use_tls=False, pixel_vetting
                     "minimum_score": single_transit.MIN_SCORE, "searched_epochs": stats["eligible_epochs"]}
     else:
         s, stats, spectrum = distribution(t, y, dy, labels, draws)
+        # The residual program has already masked the primary, so re-detrending
+        # the untouched photometry would reintroduce it.
+        if program != "residual":
+            longer = secondary_at_half_period(raws, s, width)
+            if longer is not None:
+                stats["secondary_at_phase_half"] = longer
+                stats["secondary_window_days"] = float(secondary_window(s["period_days"], width))
         stats["injection_recovery"] = injection(t, y, dy, s, spectrum[:, 0])
         series = {"periodogram.csv": csv_bytes(spectrum, "period_days,bls_snr"),
                   "folded.csv": csv_bytes(np.column_stack((phase(t, s["period_days"], s["epoch_btjd"]), y, dy)), "phase_days,normalized_flux,error")}

@@ -75,7 +75,10 @@ workflow, which uploads the record as an artifact.
 
 Run of 2026-11-29: 150 null trials per noise model and 60 injection trials per
 depth, on a hosted runner with Python 3.12.16, numpy 2.3.4, scipy 1.16.3 and
-astropy 7.1.1. The per-trial record is `calibration/screen-null-v1.json`.
+astropy 7.1.1. The per-trial record is `calibration/screen-null-v1.json`, which
+is the run made after the short-period fix below. The null rates are identical
+to the run before it, because a noise-only light curve has no phase-0.5 feature
+for that fix to remove.
 
 ### The null set
 
@@ -105,12 +108,12 @@ analysis, not independent evidence for the signal.
 | Injected depth | Screened | Period matched | Recovered | Verified |
 | --- | ---: | ---: | ---: | ---: |
 | 200 ppm | 46.7% | 43.3% | 31.7% | 31.7% |
-| 500 ppm | 91.7% | 95.0% | 86.7% | 85.0% |
-| 1000 ppm | 100.0% | 98.3% | 85.0% | 85.0% |
+| 500 ppm | 91.7% | 95.0% | 91.7% | 90.0% |
+| 1000 ppm | 100.0% | 98.3% | 98.3% | 98.3% |
 
-Recovery is not monotonic in depth. Every rejected 1000 ppm trial was a real
-transit found at S/N 53 to 69, and every one of them was rejected by the
-secondary-eclipse screen, not by the S/N or the odd/even test.
+The first run of this study was not monotonic in depth, and the reason was a
+defect in the screen rather than a property of the search. That is described
+below, together with the fix that is now in the shipped code.
 
 ### The short-period secondary defect
 
@@ -125,16 +128,27 @@ transit, the same noise, only the median window changes:
 
 A median filter whose width is comparable to the orbital period absorbs part of
 the transit and leaves a broad feature half an orbit away. The discovery pass
-uses the 0.65 day window, so for short-period signals it manufactures the very
-eclipse it then reports.
+uses the 0.65 day window, so for short-period signals it manufactured the very
+eclipse it then reported. In the first run every rejected 1000 ppm injection was
+a real transit at S/N 53 to 69, rejected by this test alone.
 
-Duty cycle cannot separate this from a real binary. The archived control binary
-TIC 147131974 sits at a 9.0% duty cycle and a 146 sigma secondary, while an
-injected planet at 18.1% duty reaches 14 sigma from the artifact alone. The
-magnitudes overlap, so no single threshold on the secondary depth resolves them.
-What does resolve them is the window: the same binary measured with the 0.9 day
-verifier window stays at 226 sigma, while the injected planet falls to about
-1 sigma once the window exceeds its period.
+Two candidate discriminators were measured and rejected. Eclipse shape does not
+work: a real secondary is not obliged to be as narrow as the primary, and the
+archived binary TIC 307490686 shows shoulders of its own. Duty cycle does not
+work either: a catalogued binary sits at a 9.0% duty cycle and a manufactured
+feature at 18.1%, and their magnitudes overlap.
+
+What does work is where the measurement is made. When the search window reaches
+half the orbit, the secondary is now re-measured on photometry detrended with a
+window of two periods, which the filter cannot use to shape a transit. The
+recomputation costs one preprocess pass per sector and no search, and it does
+not fire for longer periods, whose window is already well below the orbit.
+
+The archived controls keep every secondary-only rejection after the change:
+230.4, 19.3 and 7.9 sigma for TIC 147131974, 279569718 and 307490686. All six
+binaries still reach false-positive review. On the injection grid the
+manufactured rejections fall to 1.7 sigma or less, which is what restored the
+completeness above.
 
 ### Operating curve
 
