@@ -8,24 +8,26 @@ address and marked it verified in configuration.
 
 from __future__ import annotations
 
+import ipaddress
 import json
 import os
 import re
 import time
 from dataclasses import dataclass
 from decimal import Decimal, InvalidOperation
+from io import BytesIO
 from pathlib import Path
 from urllib.parse import urlsplit
+from xml.etree import ElementTree
+
+from . import sponsor_chains
 
 BASE = Path(__file__).parent
 DEFAULT_CONFIG = BASE / "data" / "sponsorship.json"
-MAX_RESPONSE_BYTES = 2 * 1024 * 1024
 
 EVM_ADDRESS = re.compile(r"^0x[0-9a-fA-F]{40}$")
-TRON_ADDRESS = re.compile(r"^T[1-9A-HJ-NP-Za-km-z]{33}$")
 SOLANA_ADDRESS = re.compile(r"^[1-9A-HJ-NP-Za-km-z]{32,44}$")
 BITCOIN_ADDRESS = re.compile(r"^(?:bc1[02-9ac-hj-np-z]{11,71}|[13][a-km-zA-HJ-NP-Z1-9]{25,34})$")
-TXID = re.compile(r"^[A-Za-z0-9]{16,128}$")
 SLUG = re.compile(r"^[a-z0-9][a-z0-9-]{0,31}$")
 
 
@@ -63,10 +65,12 @@ class Method:
     min_confirmations: int
     provider: str
     endpoint: str
+    chain_id: int | None
 
     @property
     def payable(self) -> bool:
-        return self.enabled and self.verified and bool(self.address) and address_valid(self.chain, self.address)
+        return (self.enabled and self.verified and address_valid(self.chain, self.address)
+                and self.rate_usd is not None and self.rate_usd > 0 and bool(self.endpoint))
 
     def quote(self, tier):
         """Return the expected amount in this asset for a tier, or None if unquotable."""
@@ -103,6 +107,9 @@ class Config:
     methods: tuple[Method, ...]
     rules: Rules
     funding: tuple[str, ...]
+    terms_url: str
+    privacy_url: str
+    contact_url: str
 
     def tier(self, tier_id):
         return next((item for item in self.tiers if item.id == tier_id), None)
@@ -111,7 +118,11 @@ class Config:
         return next((item for item in self.methods if item.id == method_id), None)
 
     def payable(self):
-        return tuple(item for item in self.methods if item.payable)
+        return tuple(item for item in self.methods if item.payable) if self.payment_policy_ready else ()
+
+    @property
+    def payment_policy_ready(self):
+        return bool(self.terms_url and self.privacy_url and self.contact_url)
 
     def ordered_tiers(self):
         return sorted(self.tiers, key=lambda item: item.priority)
@@ -123,9 +134,13 @@ def address_valid(chain, address):
     if chain == "evm":
         return bool(EVM_ADDRESS.match(address))
     if chain == "tron":
-        return bool(TRON_ADDRESS.match(address))
+        try:
+            sponsor_chains.tron_hex(address)
+        except VerificationError:
+            return False
+        return True
     if chain == "solana":
-        return bool(SOLANA_ADDRESS.match(address))
+        return bool(SOLANA_ADDRESS.fullmatch(address)) and len(sponsor_chains.decode_base58(address)) == 32
     if chain == "bitcoin":
         return bool(BITCOIN_ADDRESS.match(address))
     return False
@@ -174,6 +189,8 @@ def parse(raw):
     )
     if not 0 <= rules.amount_tolerance < 1:
         raise ConfigError("amount_tolerance must be between 0 and 1")
+    if not rules.require_verified_payment or not rules.require_admin_approval:
+        raise ConfigError("Public placements require payment verification and administrator approval")
 
     tiers = []
     for index, item in enumerate(raw.get("tiers") or ()):
@@ -198,6 +215,7 @@ def parse(raw):
         raise ConfigError("Tier ids must be unique")
 
     methods = []
+    providers = {"evm": "evm-rpc", "tron": "tron-solidity", "solana": "solana-rpc", "bitcoin": "blockstream"}
     for index, item in enumerate(raw.get("payment_methods") or ()):
         if not isinstance(item, dict) or not SLUG.match(str(item.get("id", ""))):
             raise ConfigError(f"payment_methods[{index}] requires a lowercase id")
@@ -205,6 +223,13 @@ def parse(raw):
         if chain not in ("evm", "tron", "solana", "bitcoin"):
             raise ConfigError(f"payment_methods[{index}] has an unsupported chain")
         explorer = item.get("explorer") or {}
+        chain_id = item.get("chain_id")
+        if chain == "evm" and (not isinstance(chain_id, int) or isinstance(chain_id, bool) or chain_id < 1):
+            raise ConfigError(f"payment_methods[{index}] requires a positive EVM chain_id")
+        if explorer.get("provider") != providers[chain]:
+            raise ConfigError(f"payment_methods[{index}] must use the provider for its chain")
+        if item.get("contract") and not address_valid(chain, str(item["contract"])):
+            raise ConfigError(f"payment_methods[{index}] has an invalid token contract")
         methods.append(Method(
             id=item["id"],
             asset=str(item.get("asset") or "").strip().upper()[:12],
@@ -213,17 +238,23 @@ def parse(raw):
             contract=(str(item["contract"]).strip() if item.get("contract") else None),
             decimals=max(0, min(18, int(item.get("decimals", 8)))),
             address=str(item.get("address") or "").strip(),
-            verified=bool(item.get("verified")),
-            enabled=bool(item.get("enabled")),
+            verified=item.get("verified") is True,
+            enabled=item.get("enabled") is True,
             rate_usd=_decimal(item.get("rate_usd"), f"payment_methods[{index}].rate_usd"),
             rate_updated=(str(item["rate_updated"])[:32] if item.get("rate_updated") else None),
             min_confirmations=max(0, int(item.get("min_confirmations", 1))),
             provider=str(explorer.get("provider") or ""),
             endpoint=_https(explorer.get("endpoint") or "", f"payment_methods[{index}].explorer.endpoint")
             if explorer.get("endpoint") else "",
+            chain_id=chain_id,
         ))
     if len({item.id for item in methods}) != len(methods):
         raise ConfigError("Payment method ids must be unique")
+    network_ids = {}
+    for method in methods:
+        chain_key = (method.chain, method.chain_id)
+        if network_ids.setdefault(chain_key, method.network) != method.network:
+            raise ConfigError("Use one network name per blockchain to enforce transaction uniqueness")
 
     return Config(
         schema=1,
@@ -233,6 +264,9 @@ def parse(raw):
         methods=tuple(methods),
         rules=rules,
         funding=tuple(str(note) for note in raw.get("funding") or ()),
+        terms_url=_https(raw["terms_url"], "terms_url") if raw.get("terms_url") else "",
+        privacy_url=_https(raw["privacy_url"], "privacy_url") if raw.get("privacy_url") else "",
+        contact_url=_https(raw["contact_url"], "contact_url") if raw.get("contact_url") else "",
     )
 
 
@@ -255,13 +289,13 @@ def configuration_problems(config):
     problems = []
     if not config.github:
         problems.append("No GitHub repository URL is configured.")
-    if not config.payable():
+    if not any(method.payable for method in config.methods):
         problems.append("No payment method has an operator-verified receiving address.")
+    elif not config.payment_policy_ready:
+        problems.append("Set the operator’s payment terms, privacy notice and contact URLs before opening payments.")
     for method in config.methods:
         if method.enabled and not method.payable:
-            problems.append(f"{method.asset} on {method.network} is enabled but has no valid verified address.")
-        if method.payable and method.rate_usd is None:
-            problems.append(f"{method.asset} on {method.network} has no reference rate, so priced tiers cannot be quoted.")
+            problems.append(f"{method.asset} on {method.network} needs a verified address, provider and positive reference rate.")
     return problems
 
 
@@ -286,10 +320,17 @@ def clean_url(value, rules):
     parts = urlsplit(text)
     if parts.scheme not in ("http", "https") or not parts.hostname or parts.username or parts.password:
         raise ValueError("Website URL must be an absolute http or https address")
-    if parts.hostname.endswith(".local") or parts.hostname in ("localhost", "127.0.0.1", "::1"):
-        raise ValueError("Website URL must be a public address")
-    if len(text) > rules.max_url_length:
-        raise ValueError("Website URL is too long")
+    if "\\" in text or any(char.isspace() for char in text):
+        raise ValueError("Website URL contains invalid characters")
+    host = parts.hostname.rstrip(".")
+    try:
+        address = ipaddress.ip_address(host)
+    except ValueError:
+        if "." not in host or host.endswith(".local") or host.replace(".", "").isdigit():
+            raise ValueError("Website URL must be a public address") from None
+    else:
+        if not address.is_global:
+            raise ValueError("Website URL must be a public address")
     return text
 
 
@@ -298,6 +339,11 @@ LOGO_SIGNATURES = (
     (b"\xff\xd8\xff", "image/jpeg"),
     (b"RIFF", "image/webp"),
 )
+SVG_NS = "{http://www.w3.org/2000/svg}"
+SVG_ELEMENTS = {"svg", "g", "path", "circle", "ellipse", "rect", "line", "polyline", "polygon", "title", "desc"}
+SVG_ATTRIBUTES = {"d", "width", "height", "viewBox", "preserveAspectRatio", "transform", "points", "x", "y", "x1",
+                  "y1", "x2", "y2", "cx", "cy", "r", "rx", "ry", "fill", "fill-rule", "fill-opacity", "opacity",
+                  "stroke", "stroke-width", "stroke-opacity", "stroke-linecap", "stroke-linejoin", "stroke-miterlimit"}
 
 
 def sniff_logo(data, rules):
@@ -312,25 +358,39 @@ def sniff_logo(data, rules):
                 continue
             if media not in rules.logo_media_types:
                 raise ValueError(f"{media} logos are not accepted")
+            from PIL import Image
+            try:
+                with Image.open(BytesIO(data), formats=(media.split("/")[1].upper(),)) as image:
+                    if max(image.size) > rules.max_logo_dimension or getattr(image, "n_frames", 1) != 1:
+                        raise ValueError("Logo dimensions or animation exceed the configured limits")
+                    image.verify()
+            except (OSError, SyntaxError, Image.DecompressionBombError) as error:
+                raise ValueError("The raster logo is invalid") from error
             return media
     head = data[:2048].lstrip()
     if head.startswith(b"<") or head.lower().startswith(b"<?xml"):
-        text = data.decode("utf-8", "replace")
-        if "<svg" not in text.lower():
-            raise ValueError("Vector logos must be SVG documents")
-        for forbidden in ("<script", "<foreignobject", "onload=", "onerror=", "javascript:", "<!entity"):
-            if forbidden in text.lower():
-                raise ValueError("SVG logo contains active content")
         if "image/svg+xml" not in rules.logo_media_types:
             raise ValueError("SVG logos are not accepted")
+        if b"<!" in data or b"<?" in data.lstrip().removeprefix(b"<?xml"):
+            raise ValueError("SVG declarations and processing instructions are not supported")
+        try:
+            root = ElementTree.fromstring(data.decode("utf-8"))
+        except (UnicodeError, ElementTree.ParseError) as error:
+            raise ValueError("The SVG logo is invalid") from error
+        if root.tag != SVG_NS + "svg":
+            raise ValueError("Vector logos must be SVG documents")
+        for element in root.iter():
+            if (not element.tag.startswith(SVG_NS) or element.tag.removeprefix(SVG_NS) not in SVG_ELEMENTS or
+                    not SVG_ATTRIBUTES.issuperset(element.attrib) or
+                    any(re.search(r"url\s*\(", value, re.I) for value in element.attrib.values())):
+                raise ValueError("SVG logo contains unsupported elements or attributes")
         return "image/svg+xml"
     raise ValueError("Logo must be PNG, JPEG, WebP or SVG")
 
 
 # ---------------------------------------------------------------- verification
 
-class VerificationError(ValueError):
-    """A payment could not be checked against the blockchain."""
+VerificationError = sponsor_chains.VerificationError
 
 
 @dataclass(frozen=True)
@@ -346,156 +406,41 @@ class Observed:
     sender: str | None = None
 
 
-def _request(url, *, params=None, payload=None):
-    import requests
-
-    if not url.startswith("https://"):
-        raise VerificationError("Payment providers must be reached over https")
-    try:
-        if payload is not None:
-            response = requests.post(url, json=payload, timeout=20, allow_redirects=False)
-        else:
-            response = requests.get(url, params=params, timeout=20, allow_redirects=False)
-    except requests.RequestException as error:
-        raise VerificationError(f"Provider unreachable ({type(error).__name__})") from None
-    if response.status_code != 200:
-        raise VerificationError(f"Provider returned HTTP {response.status_code}")
-    if len(response.content) > MAX_RESPONSE_BYTES:
-        raise VerificationError("Provider response was too large")
-    try:
-        return response.json()
-    except ValueError:
-        raise VerificationError("Provider returned a non-JSON response") from None
-
-
-def _rpc(endpoint, method, params):
-    body = _request(endpoint, payload={"jsonrpc": "2.0", "id": 1, "method": method, "params": params})
-    if not isinstance(body, dict):
-        raise VerificationError("Malformed JSON-RPC response")
-    if body.get("error"):
-        raise VerificationError(f"Node reported an error for {method}")
-    return body.get("result")
-
-
-def _evm_observed(endpoint, txid, contract, decimals):
-    transaction = _rpc(endpoint, "eth_getTransactionByHash", [txid])
-    if not transaction:
-        raise VerificationError("Transaction not found on this network")
-    receipt = _rpc(endpoint, "eth_getTransactionReceipt", [txid])
-    if not receipt:
-        raise VerificationError("Transaction is not yet mined")
-    if receipt.get("status") not in (None, "0x1"):
-        raise VerificationError("Transaction reverted")
-    head = int(_rpc(endpoint, "eth_blockNumber", []), 16)
-    block = int(receipt.get("blockNumber") or "0x0", 16)
-    confirmations = max(0, head - block + 1) if block else 0
-    to = (transaction.get("to") or "").lower()
-    if contract:
-        data = transaction.get("input") or ""
-        selector, args = data[:10], data[10:]
-        if selector.lower() != "0xa9059cbb" or len(args) < 128:
-            raise VerificationError("Transaction is not an ERC-20 transfer")
-        recipient = "0x" + args[24:64]
-        units = Decimal(int(args[64:128], 16))
-        return Observed(recipient=recipient, contract=to, units=units, decimals=decimals,
-                        confirmations=confirmations, finalized=confirmations > 0, block=block,
-                        sender=(transaction.get("from") or "").lower() or None)
-    units = Decimal(int(transaction.get("value") or "0x0", 16))
-    return Observed(recipient=to or None, contract=None, units=units, decimals=decimals,
-                    confirmations=confirmations, finalized=confirmations > 0, block=block,
-                    sender=(transaction.get("from") or "").lower() or None)
-
-
-def _bitcoin_observed(endpoint, txid, address):
-    transaction = _request(f"{endpoint}/tx/{txid}")
-    if not isinstance(transaction, dict) or "vout" not in transaction:
-        raise VerificationError("Transaction not found on this network")
-    status = transaction.get("status") or {}
-    tip = _request(f"{endpoint}/blocks/tip/height")
-    try:
-        tip_height = int(tip)
-    except (TypeError, ValueError):
-        raise VerificationError("Could not read the chain tip") from None
-    height = status.get("block_height")
-    confirmations = max(0, tip_height - height + 1) if height else 0
-    paying = [output for output in transaction["vout"] if _same(output.get("scriptpubkey_address"), address)]
-    units = Decimal(sum(int(output.get("value") or 0) for output in paying))
-    return Observed(recipient=address if paying else None, contract=None, units=units, decimals=8,
-                    confirmations=confirmations, finalized=bool(status.get("confirmed")),
-                    block=height)
-
-
-def _solana_observed(endpoint, txid, address):
-    transaction = _rpc(endpoint, "getTransaction", [txid, {"encoding": "jsonParsed",
-                                                          "maxSupportedTransactionVersion": 0}])
-    if not transaction:
-        raise VerificationError("Transaction not found on this network")
-    status = _rpc(endpoint, "getSignatureStatuses", [[txid], {"searchTransactionHistory": True}])
-    value = ((status or {}).get("value") or [None])[0]
-    if not value:
-        raise VerificationError("Signature status is unavailable")
-    if value.get("err"):
-        raise VerificationError("Transaction failed on chain")
-    meta = transaction.get("meta") or {}
-    keys = [entry.get("pubkey") if isinstance(entry, dict) else entry
-            for entry in (transaction.get("transaction") or {}).get("message", {}).get("accountKeys", [])]
-    before, after = meta.get("preBalances") or [], meta.get("postBalances") or []
-    units, recipient = Decimal(0), None
-    for index, key in enumerate(keys):
-        if _same(key, address) and index < len(before) and index < len(after):
-            delta = int(after[index]) - int(before[index])
-            if delta > 0:
-                units, recipient = Decimal(delta), address
-    return Observed(recipient=recipient, contract=None, units=units, decimals=9,
-                    confirmations=None, finalized=value.get("confirmationStatus") == "finalized",
-                    block=value.get("slot"))
-
-
-def _tron_observed(endpoint, txid):
-    body = _request(f"{endpoint}/transaction-info", params={"hash": txid})
-    if not isinstance(body, dict) or not body.get("hash"):
-        raise VerificationError("Transaction not found on this network")
-    transfers = body.get("trc20TransferInfo") or []
-    if transfers:
-        transfer = transfers[0]
-        if transfer.get("amount_str"):
-            # TronScan reports amount_str already scaled to token units.
-            units, scale = Decimal(str(transfer["amount_str"])), 0
-        else:
-            units, scale = Decimal(str(transfer.get("amount") or "0")), int(transfer.get("decimals") or 6)
-        return Observed(recipient=transfer.get("to_address"), contract=transfer.get("contract_address"),
-                        units=units, decimals=scale,
-                        confirmations=None, finalized=bool(body.get("confirmed")),
-                        block=body.get("block"), sender=transfer.get("from_address"))
-    data = body.get("contractData") or {}
-    amount = data.get("amount")
-    if amount is None:
-        raise VerificationError("Transaction carries no transferable value")
-    return Observed(recipient=data.get("to_address"), contract=None, units=Decimal(str(amount)),
-                    decimals=6, confirmations=None, finalized=bool(body.get("confirmed")),
-                    block=body.get("block"), sender=data.get("owner_address"))
-
-
 def observe(method, txid):
-    """Read one transaction from the configured provider. Never trusts the submitter."""
-    if not TXID.match(txid or ""):
-        raise VerificationError("Transaction hash is not a valid identifier")
+    """Resolve an actual, finalized transfer on the configured chain."""
+    txid = sponsor_chains.transaction_id(method.chain, txid or "")
     if not method.endpoint:
         raise VerificationError("No explorer endpoint is configured for this method")
-    provider = method.provider
-    if provider == "evm-rpc":
-        return _evm_observed(method.endpoint, txid, method.contract, method.decimals)
-    if provider == "blockstream":
-        return _bitcoin_observed(method.endpoint, txid, method.address)
-    if provider == "solana-rpc":
-        return _solana_observed(method.endpoint, txid, method.address)
-    if provider == "tronscan":
-        return _tron_observed(method.endpoint, txid)
-    raise VerificationError("Unknown payment provider")
+    client = sponsor_chains.ChainClient(method.endpoint)
+    try:
+        if method.chain == "evm":
+            units, block, confirmations = sponsor_chains.evm(
+                client, method.chain_id, txid, method.address, method.contract)
+        elif method.chain == "bitcoin":
+            units, block, confirmations = sponsor_chains.bitcoin(
+                client, txid, method.address, method.min_confirmations)
+        elif method.chain == "solana":
+            units, block, confirmations = sponsor_chains.solana(
+                client, txid, method.address, method.contract, method.decimals)
+        elif method.chain == "tron":
+            units, block, confirmations = sponsor_chains.tron(
+                client, txid, method.address, method.contract)
+        else:
+            raise VerificationError("Unsupported payment network")
+    except VerificationError:
+        raise
+    except (ValueError, TypeError, KeyError, IndexError, AttributeError) as error:
+        raise VerificationError("The blockchain provider returned an incomplete record") from error
+    if not isinstance(units, int) or isinstance(units, bool) or units <= 0:
+        raise VerificationError("No funds from the selected asset reached the receiving address")
+    return Observed(method.address, method.contract, Decimal(units), method.decimals,
+                    confirmations, True, block)
 
 
-def _same(left, right):
-    return bool(left) and bool(right) and left.strip().lower() == right.strip().lower()
+def _same(method, left, right):
+    if not left or not right:
+        return False
+    return left.lower() == right.lower() if method.chain == "evm" else left == right
 
 
 def compare(method, observed, expected, tolerance):
@@ -509,15 +454,17 @@ def compare(method, observed, expected, tolerance):
     checks = {"asset": "unverified", "destination": "unverified", "contract": "not_applicable",
               "finality": "unverified", "amount": "unverified"}
     if method.contract:
-        checks["contract"] = "match" if _same(observed.contract, method.contract) else "mismatch"
-    checks["destination"] = "match" if _same(observed.recipient, method.address) else (
+        checks["contract"] = "match" if _same(method, observed.contract, method.contract) else "mismatch"
+    checks["destination"] = "match" if _same(method, observed.recipient, method.address) else (
         "unverified" if observed.recipient is None else "mismatch")
-    if observed.confirmations is not None:
+    if not observed.finalized:
+        checks["finality"] = "pending"
+    elif observed.confirmations is not None:
         checks["finality"] = "final" if observed.confirmations >= method.min_confirmations else "pending"
     elif observed.finalized:
         checks["finality"] = "final"
     if expected is None:
-        checks["amount"] = "unspecified"
+        checks["amount"] = "unspecified" if observed.units > 0 else "below"
     elif observed.units and observed.decimals >= 0:
         received = observed.units.scaleb(-observed.decimals)
         floor = expected * (Decimal(1) - Decimal(str(tolerance)))
@@ -544,14 +491,34 @@ def compatibility_note(method):
     if method.chain == "bitcoin":
         return "Send BTC on the Bitcoin mainnet only. SegWit and legacy addresses are both accepted."
     if method.chain == "solana":
-        return "Send SOL on the Solana mainnet only. Do not send SPL tokens to this address."
+        if method.contract:
+            return f"Send {method.asset} on Solana mainnet only. Verify the displayed SPL mint in your wallet."
+        return "Send SOL on Solana mainnet only. Do not send SPL tokens for this option."
     if method.chain == "tron":
-        return ("Send USDT as a TRC-20 transfer on Tron only. USDT sent on another network "
-                "cannot be recovered.")
+        if method.contract:
+            return f"Send {method.asset} on Tron mainnet only. Verify the displayed TRC-20 contract."
+        return "Send TRX on Tron mainnet only. Do not send TRC-20 tokens for this option."
     if method.contract:
         return (f"Send {method.asset} as an ERC-20 transfer on {method.network} only. "
                 f"Another token, or the same token on another network, will not be credited.")
     return (f"Send {method.asset} on {method.network} only. Do not send ERC-20 tokens to this address.")
+
+
+async def form_body(request, maximum):
+    data = bytearray()
+    async for chunk in request.stream():
+        if len(data) + len(chunk) > maximum:
+            raise ValueError("Form is too large")
+        data.extend(chunk)
+    return bytes(data)
+
+
+def same_origin(request):
+    origin = request.headers.get("origin")
+    expected = request.app.state.public_url or f"{request.url.scheme}://{request.url.netloc}"
+    if origin in (None, "null"):
+        return request.headers.get("sec-fetch-site") == "same-origin"
+    return origin == expected
 
 
 def parse_form(body, limit=65536):
@@ -564,4 +531,7 @@ def parse_form(body, limit=65536):
         text = body.decode("utf-8")
     except UnicodeDecodeError:
         raise ValueError("Form submission must be UTF-8") from None
-    return {key: values[0] for key, values in parse_qs(text, keep_blank_values=True).items()}
+    parsed = parse_qs(text, keep_blank_values=True, max_num_fields=16)
+    if any(len(values) != 1 for values in parsed.values()):
+        raise ValueError("Duplicate form field")
+    return {key: values[0] for key, values in parsed.items()}

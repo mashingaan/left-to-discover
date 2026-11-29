@@ -60,11 +60,27 @@ shows.
 
 ## Payment methods
 
-The shipped configuration lists USDT (Tron, Ethereum), USDC (Ethereum, Base),
-ETH, BTC and SOL. **None of them is enabled.** A method is only published when
-the operator supplies a receiving address, marks it `verified`, enables it, and
-publishes a reference rate. Until then `/support` states that payments are
-closed and shows no wallet details at all.
+The example configuration has 21 asset and network pairs. Each pair is disabled
+and has an empty receiving address.
+
+| Network | Assets |
+| --- | --- |
+| Bitcoin | BTC |
+| Ethereum | ETH, USDT, USDC |
+| Base | ETH, USDC |
+| Arbitrum One | ETH, USDC |
+| Optimism | ETH, USDC |
+| Polygon PoS | POL, USDC |
+| Avalanche C-Chain | AVAX, USDT, USDC |
+| BNB Smart Chain | BNB |
+| Solana | SOL, USDT, USDC |
+| Tron | TRX, USDT |
+
+The support page displays a pair after the operator confirms control of its
+receiving address, enables that pair, publishes a reference rate, and configures
+the terms, privacy, and contact links. Each payment panel identifies the network
+and any token contract or mint. Stablecoins from other contracts or mints do not
+qualify.
 
 Payments are non-custodial: funds move directly from the sponsor's wallet to the
 project's wallet. This software never holds keys, never generates an address on
@@ -83,27 +99,36 @@ Submitting a transaction hash is a claim, not proof. The flow is:
 2. The coordinator records it with state `submitted`. Nothing is published.
 3. An operator runs verification, either from `/admin` or with
    `ltd verify-sponsorship PAYMENT_ID`.
-4. The coordinator re-reads the transaction from a public explorer or RPC
-   endpoint configured for that method, and compares:
-   - the destination address against the configured receiving address;
-   - the asset contract, for token transfers;
-   - the received amount against the tier quote, within tolerance;
-   - the number of confirmations against `min_confirmations`.
-5. A transaction hash may activate at most one placement. Duplicate hashes are
-   rejected when submitted and again when a placement is published.
-6. An operator must then explicitly approve the placement. Approval fails unless
-   the linked payment is verified and its tier matches.
+4. The coordinator reads the transaction from the configured chain provider.
+   It checks the network, canonical inclusion or finality, successful settlement,
+   exact receiving address and asset, and the received amount against the tier
+   quote saved when the claim was submitted. The adapter for each chain checks
+   finality using the relevant evidence.
 
-Verification is recorded as structured checks (`destination`, `contract`,
-`amount`, `finality`) and written to the append-only research log. If a provider
-is unreachable, the payment stays unverified; it is never assumed correct.
+   - EVM networks require a matching chain ID, a successful canonical receipt,
+     and a block at or below the provider's finalized height. The verifier reads
+     native value transfers or net credit from the selected token's transfer logs.
+   - Bitcoin requires canonical mainnet inclusion and at least six confirmations.
+     The verifier sums transaction outputs to the receiving address.
+   - Solana requires a successful finalized mainnet transaction. The verifier
+     reads direct SOL transfers or net token credit to the owner from the selected mint.
+   - Tron requires a successful solidified mainnet transaction. The verifier
+     reads a direct TRX transfer or net credit from the selected TRC-20 contract.
+5. The same transaction ID on the same network can be claimed only once and used
+   for a single placement.
+6. Before approving the placement, confirm the sponsor's identity and authority
+   to use the name and logo. Approve only after matching the claim to the payer.
+   The system requires a verified payment and a matching sponsorship tier.
+
+Verification records are available in the private admin dashboard. Provider
+errors leave payments unverified.
 
 ## Administration
 
 `/admin` is closed unless `LTD_ADMIN_TOKEN` is set to at least 32 characters.
 Sign-in compares the submitted token in constant time, rate-limits attempts, and
 sets an `HttpOnly`, `SameSite=Strict` session cookie whose value is an HMAC of
-the token rather than the token itself. Rotating the token ends every session.
+the token and a fixed expiry. Rotating the token ends every session.
 Cross-origin form posts are refused.
 
 The administration surface manages the sponsor name, website, logo, tier,
@@ -146,16 +171,21 @@ configuration are the single place where the published terms are defined.
 
 ## Enabling payments
 
-1. Copy `ltd/data/sponsorship.json` to a path outside the repository.
-2. Set `LTD_SPONSORSHIP_CONFIG` to that path.
-3. For each method you accept, set `address`, `verified: true`, `enabled: true`,
-   `rate_usd` and `rate_updated`. Confirm the address with the wallet itself
-   before enabling it.
-4. Set `min_confirmations` to a value you are willing to defend.
-5. Restart the coordinator and check `/support` and `/admin` configuration
-   warnings.
-6. Verify a small test transaction end to end before announcing that payments
-   are open.
+1. Copy the example configuration to an operator-controlled path outside the repository.
+2. Set `LTD_SPONSORSHIP_CONFIG` to that path for a native installation, or set
+   `LTD_SPONSORSHIP_CONFIG_PATH` to the host file path for Docker Compose.
+3. Publish the operator's sponsorship and payment terms, privacy notice, and
+   contact information. Set their HTTPS URLs in `terms_url`, `privacy_url`, and
+   `contact_url`. Confirm the relevant tax, accounting, sanctions, and disclosure
+   obligations for the operator and its jurisdiction.
+4. For each approved asset and network, confirm the receiving address against the
+   owner's wallet. Set `address`, `verified: true`, `enabled: true`, `rate_usd`, and
+   `rate_updated`. Check the issuer's contract or mint for token transfers. Use
+   RPC providers that expose the required finality method.
+5. Restart the coordinator and check `/support` and the setup status in `/admin`.
+6. Verify a small controlled mainnet transfer before announcing public acceptance.
+   Confirm that it appears in the private queue and only appears in the public
+   directory after approval. Keep a record of the operator's authorization.
 
-Install `.[sponsorship]` to render payment QR codes. Without it, addresses are
-still shown with a copy control and the page says no QR image is available.
+Install `.[sponsorship]` on native deployments for payment QR codes. The Docker
+image includes the QR dependency. A sponsor can also copy the receiving address.

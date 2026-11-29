@@ -14,6 +14,7 @@ from . import store as db
 FORMAT = "left-to-discover-backup-v1"
 CHUNK = 512 * 1024
 TABLE_ROWS = 250
+SPONSOR_TABLES = {db.sponsors.name, db.sponsor_payments.name}
 
 
 def table_entry(table):
@@ -33,6 +34,8 @@ def references(table, row):
                 yield from part.get("files", {}).values()
     elif table is db.literature_reviews and row["citation"]:
         yield row["citation"]["metadata_sha256"]
+    elif table is db.sponsors and row["logo_sha256"]:
+        yield row["logo_sha256"]
 
 
 def checked_copy(source, target, checksum):
@@ -97,6 +100,8 @@ def backup(store, destination):
 def read_tables(conn, archive, manifest):
     checksums = set()
     for table in db.schema.sorted_tables:
+        if table.name not in manifest["tables"]:
+            continue
         sha = hashlib.sha256()
         rows, superseded = [], []
         count = 0
@@ -150,16 +155,19 @@ def restore(store, source):
     try:
         with ZipFile(source) as archive:
             names = set(archive.namelist())
-            members = {"manifest.json", *(table_entry(table) for table in db.schema.sorted_tables)}
-            if len(names) != len(archive.infolist()) or not members <= names:
+            if len(names) != len(archive.infolist()) or "manifest.json" not in names:
                 raise ValueError("Backup has missing or duplicate entries")
             manifest = json.loads(archive.read("manifest.json"))
             if (not isinstance(manifest, dict) or set(manifest) != {"format", "created", "tables", "objects"}
                     or manifest["format"] != FORMAT):
                 raise ValueError("Unsupported backup format")
             tables = manifest.get("tables")
-            if not isinstance(tables, dict) or set(tables) != set(db.schema.tables):
+            current = set(db.schema.tables)
+            if not isinstance(tables, dict) or set(tables) not in (current, current - SPONSOR_TABLES):
                 raise ValueError("Backup tables do not match this release")
+            members = {"manifest.json", *(table_entry(db.schema.tables[name]) for name in tables)}
+            if not members <= names:
+                raise ValueError("Backup has missing entries")
             store.initialize()
             with store.write() as conn:
                 if conn.dialect.name == "postgresql":

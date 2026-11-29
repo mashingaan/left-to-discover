@@ -1,4 +1,21 @@
 const mono = '"Cascadia Mono", Consolas, monospace'
+const theme = getComputedStyle(document.documentElement)
+const ink = theme.getPropertyValue('--ink').trim()
+const paper = theme.getPropertyValue('--paper').trim()
+const sun = theme.getPropertyValue('--sun').trim()
+const faint = theme.getPropertyValue('--line').trim()
+const nightText = theme.getPropertyValue('--night-soft').trim()
+
+function strokeSolar(ctx, width) {
+  ctx.save()
+  ctx.strokeStyle = ink
+  ctx.lineWidth = width + 1.5
+  ctx.stroke()
+  ctx.strokeStyle = sun
+  ctx.lineWidth = width
+  ctx.stroke()
+  ctx.restore()
+}
 
 function setup(canvas) {
   const rect = canvas.getBoundingClientRect()
@@ -69,8 +86,8 @@ for (const canvas of document.querySelectorAll('.sky-canvas')) {
     }
     ctx.lineWidth = 1
     if (focus && plotted.length) {
-      ctx.strokeStyle = '#405249'
-      ctx.fillStyle = '#acb7a9'
+      ctx.strokeStyle = '#404040'
+      ctx.fillStyle = nightText
       ctx.font = '10px ' + mono
       ctx.textAlign = 'center'
       for (const fraction of [0, .25, .5, .75, 1]) {
@@ -88,11 +105,11 @@ for (const canvas of document.querySelectorAll('.sky-canvas')) {
         ctx.fillText(dec.toFixed(0) + '°', 17, y + 3)
       }
     } else {
-    ctx.strokeStyle = '#66786a'
+    ctx.strokeStyle = '#767676'
     ctx.beginPath()
     ctx.ellipse(cx, cy, radiusX, radiusY, 0, 0, 2 * Math.PI)
     ctx.stroke()
-    ctx.strokeStyle = '#405249'
+    ctx.strokeStyle = '#404040'
     const meridian = Array.from({length: 61}, (_, i) => -90 + i * 3)
     const parallel = Array.from({length: 121}, (_, i) => i * 3)
     for (const ra of [45, 90, 135, 180, 225, 270, 315]) {
@@ -103,14 +120,14 @@ for (const canvas of document.querySelectorAll('.sky-canvas')) {
     }
     ctx.font = (width < 420 ? '9px ' : '10px ') + mono
     ctx.textAlign = 'center'
-    ctx.fillStyle = '#acb7a9'
+    ctx.fillStyle = nightText
     for (const ra of [90, 180, 270]) {
       const [x, y] = point(ra, 0)
       const label = (ra / 15) + 'h'
       const labelWidth = ctx.measureText(label).width
-      ctx.fillStyle = '#182320'
+      ctx.fillStyle = ink
       ctx.fillRect(x - labelWidth / 2 - 3, y - 17, labelWidth + 6, 14)
-      ctx.fillStyle = '#acb7a9'
+      ctx.fillStyle = nightText
       ctx.fillText(label, x, y - 6)
     }
     ctx.fillText('+90°', cx, cy - radiusY - 9)
@@ -122,11 +139,11 @@ for (const canvas of document.querySelectorAll('.sky-canvas')) {
       clickable.set(target.id, {x, y, target})
       ctx.beginPath()
       ctx.arc(x, y, active === target.id ? 5 : 3, 0, 2 * Math.PI)
-      ctx.fillStyle = active === target.id ? '#fff7d6' : '#efc98d'
+      ctx.fillStyle = active === target.id ? paper : sun
       ctx.fill()
       ctx.beginPath()
       ctx.arc(x, y, active === target.id ? 9 : 6, 0, 2 * Math.PI)
-      ctx.strokeStyle = '#a88456'
+      ctx.strokeStyle = sun
       ctx.stroke()
     }
     const chosen = clickable.get(active)
@@ -136,9 +153,9 @@ for (const canvas of document.querySelectorAll('.sky-canvas')) {
       const length = ctx.measureText(label).width
       const left = Math.max(5, Math.min(width - length - 13, chosen.x + 12))
       const baseline = Math.max(20, chosen.y - 10)
-      ctx.fillStyle = '#26382e'
+      ctx.fillStyle = sun
       ctx.fillRect(left - 5, baseline - 14, length + 10, 20)
-      ctx.fillStyle = '#fff1d1'
+      ctx.fillStyle = ink
       ctx.textAlign = 'left'
       ctx.fillText(label, left, baseline)
     }
@@ -254,11 +271,11 @@ for (const panel of document.querySelectorAll('[data-chart-panel]')) {
     const ymax = timed ? generous : largest + span * .075
     const x = value => margin.left + pw * (value - low) / windowWidth
     const y = value => margin.top + ph - ph * (value - ymin) / (ymax - ymin)
-    ctx.fillStyle = '#fcfbf6'
+    ctx.fillStyle = paper
     ctx.fillRect(0, 0, width, height)
-    ctx.strokeStyle = '#d8ddd2'
+    ctx.strokeStyle = faint
     ctx.font = '10px ' + mono
-    ctx.fillStyle = '#4a594f'
+    ctx.fillStyle = ink
     ctx.textAlign = 'right'
     for (const fraction of [0, .25, .5, .75, 1]) {
       const value = ymin + (ymax - ymin) * fraction
@@ -297,14 +314,13 @@ for (const panel of document.querySelectorAll('[data-chart-panel]')) {
     ctx.rect(margin.left, margin.top, pw, ph)
     ctx.clip()
     if (timed) {
-      ctx.strokeStyle = '#a06628'
       ctx.setLineDash([4, 4])
       ctx.beginPath()
       ctx.moveTo(margin.left, y(0))
       ctx.lineTo(width - margin.right, y(0))
-      ctx.stroke()
+      strokeSolar(ctx, 1)
       ctx.setLineDash([])
-      ctx.fillStyle = ctx.strokeStyle = '#315b49'
+      ctx.fillStyle = ctx.strokeStyle = ink
       for (const point of projected) {
         const [, value, error] = point.row
         const top = y(value + error)
@@ -325,23 +341,22 @@ for (const panel of document.querySelectorAll('[data-chart-panel]')) {
         if (i === 0 || (series === 'scan' && point.row[0] - projected[i - 1].row[0] > 0.12)) ctx.moveTo(point.x, point.y)
         else ctx.lineTo(point.x, point.y)
       })
-      ctx.strokeStyle = '#315b49'
+      ctx.strokeStyle = ink
       ctx.stroke()
     } else {
       if (series === 'event') {
         const half = Number(panel.dataset.eventDuration) / 2
-        ctx.fillStyle = '#a0662820'
+        ctx.fillStyle = '#ffda002f'
         ctx.fillRect(x(-half), margin.top, x(half) - x(-half), ph)
       }
-      ctx.fillStyle = '#355b49aa'
+      ctx.fillStyle = '#0009'
       for (const point of projected) ctx.fillRect(point.x - .8, point.y - .8, 1.7, 1.7)
       if ((series === 'folded' || series === 'event') && low < 0 && high > 0) {
-        ctx.strokeStyle = '#a06628'
         ctx.setLineDash([3, 3])
         ctx.beginPath()
         ctx.moveTo(x(0), margin.top)
         ctx.lineTo(x(0), height - margin.bottom)
-        ctx.stroke()
+        strokeSolar(ctx, 1)
         ctx.setLineDash([])
       }
       if (series === 'folded' && binned.length) {
@@ -354,17 +369,14 @@ for (const panel of document.querySelectorAll('[data-chart-panel]')) {
           else ctx.moveTo(screenX, screenY)
           previous = coordinate
         }
-        ctx.strokeStyle = '#925b24'
-        ctx.lineWidth = 1.7
-        ctx.stroke()
+        strokeSolar(ctx, 1.7)
       }
     }
     const mark = cursor == null ? null : projected[cursor]
     if (mark) {
       ctx.beginPath()
       ctx.arc(mark.x, mark.y, 4, 0, Math.PI * 2)
-      ctx.strokeStyle = '#965a20'
-      ctx.stroke()
+      strokeSolar(ctx, 1.5)
     }
     ctx.restore()
   }

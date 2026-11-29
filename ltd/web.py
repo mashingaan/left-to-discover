@@ -16,6 +16,7 @@ from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import FileResponse, HTMLResponse, PlainTextResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
 from jinja2 import Environment, FileSystemLoader, select_autoescape
+from markupsafe import Markup
 from sqlalchemy import func, select
 
 from . import allocation, ephemeris_audit, literature, methodology, qr, sponsorship, sponsors, store as db
@@ -144,7 +145,8 @@ def page_targets(conn, query="", limit=100, offset=0):
 def events(conn, entity=None):
     h, t, a = db.history, db.tasks, db.agents
     query = select(h, t.c.entity_id, a.c.identity).select_from(
-        h.outerjoin(t, t.c.id == h.c.task_id).outerjoin(a, a.c.id == h.c.agent_id))
+        h.outerjoin(t, t.c.id == h.c.task_id).outerjoin(a, a.c.id == h.c.agent_id)).where(
+        ~h.c.kind.startswith("sponsor_", autoescape=True))
     if entity:
         query = query.where(t.c.entity_id == entity)
     return [dict(item) for item in conn.execute(query.order_by(h.c.created.desc()).limit(45)).mappings()]
@@ -164,8 +166,9 @@ def support(request: Request):
     tiers = config.ordered_tiers() if config else ()
     payments = []
     for method in (config.payable() if config else ()):
+        image = qr.svg(method.address)
         payments.append({"method": method, "quotes": {tier.id: method.quote(tier) for tier in tiers},
-                         "note": sponsorship.compatibility_note(method), "qr": qr.svg(method.address)})
+                         "note": sponsorship.compatibility_note(method), "qr": Markup(image) if image else None})
     return render(request, "support", title="Support the network", config=config, tiers=tiers,
                   payments=payments, problems=sponsorship.configuration_problems(config),
                   submitted=request.query_params.get("submitted", ""),
@@ -192,11 +195,13 @@ async def submit_payment(request: Request):
     store = request.app.state.store
     if config is None or not config.payable():
         return RedirectResponse("/support?error=payments_disabled", status_code=303)
+    if not sponsorship.same_origin(request):
+        raise HTTPException(403, "Submit payments from the configured site origin")
     source = request.client.host if request.client else "unknown"
     if not db.consume_rate(store, "sponsor-payment:" + source, 5, 3600):
         return RedirectResponse("/support?error=throttled", status_code=303)
     try:
-        fields = sponsorship.parse_form(await request.body())
+        fields = sponsorship.parse_form(await sponsorship.form_body(request, 65536))
         payment_id = sponsors.submit_payment(
             store, config, tier=fields.get("tier", ""), method_id=fields.get("method", ""),
             txid=fields.get("txid", ""), sponsor_name=fields.get("name", ""),
@@ -210,14 +215,17 @@ async def submit_payment(request: Request):
 def sponsor_logo(request: Request, sponsor_id: str):
     with request.app.state.store.engine.connect() as conn:
         row = db.row(conn, db.sponsors, sponsor_id)
-    if not row or not row["logo_sha256"] or not row["logo_media_type"]:
+    config = request.app.state.sponsorship
+    now = db.timestamp()
+    if (not row or not row["logo_sha256"] or not row["logo_media_type"] or row["status"] != "published" or
+            config is None or config.tier(row["tier"]) is None or row["starts"] is None or row["starts"] > now or
+            (row["expires"] is not None and row["expires"] <= now)):
         raise HTTPException(404, "No logo for this sponsor")
     path = db.object_path(request.app.state.store.root, row["logo_sha256"])
     if not path.is_file():
         raise HTTPException(404, "Logo is unavailable")
     return FileResponse(path, media_type=row["logo_media_type"], headers={
         "X-Content-Type-Options": "nosniff",
-        "Cache-Control": "public, max-age=3600",
         "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; sandbox",
         "Content-Disposition": 'inline; filename="logo"'})
 

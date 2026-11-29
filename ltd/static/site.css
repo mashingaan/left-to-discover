@@ -17,10 +17,11 @@
 *, *::before, *::after { box-sizing: border-box }
 body { margin: 0; background: var(--paper); color: var(--ink); font: 16px/1.55 var(--text) }
 a { color: inherit; text-decoration-thickness: 1px; text-underline-offset: .23em }
-a:hover { color: var(--accent) }
+a:hover { text-decoration-color: var(--sun) }
 button, input { font: inherit }
 button { color: inherit; cursor: pointer }
 :focus-visible { outline: 2px solid #000; outline-offset: 4px }
+:focus-visible { box-shadow: 0 0 0 3px var(--sun) }
 h1, h2, h3, p, figure { margin: 0 }
 h1, h2 { font-family: var(--serif); font-weight: 400 }
 h2 { font-size: clamp(1.55rem, 2.8vw, 2.05rem); line-height: 1.15; letter-spacing: -.04em }
@@ -31,13 +32,19 @@ main { min-height: 61vh }
 .skip:focus { top: 12px; left: 12px; width: auto; height: auto; padding: .5rem; background: white; clip-path: none; z-index: 5 }
 .site-header { border-bottom: 1px solid var(--line); background: #fff }
 .masthead { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; min-height: 76px; gap: 2rem }
-.wordmark { display: inline-flex; align-items: center; gap: .68rem; width: max-content; white-space: nowrap; text-decoration: none; font: 600 1.42rem/1 var(--serif); letter-spacing: -.052em }
-.mark { color: var(--accent); font: 1.6rem/1 var(--text) }
+.wordmark { display: inline-block }
+.wordmark { width: 235px }
+.wordmark { max-width: 100% }
+.wordmark img { display: block }
+.wordmark img { width: 100% }
+.wordmark img { height: auto }
 .primary-nav { display: flex; align-items: center; gap: clamp(1rem, 2.5vw, 2.55rem) }
 .primary-nav a, .join-link { text-decoration: none; white-space: nowrap; font-size: .88rem; font-weight: 600 }
 .primary-nav a { padding-block: 12px; border-bottom: 1px solid transparent }
 .primary-nav a[aria-current="page"] { border-color: var(--accent); color: var(--accent) }
-.join-link { justify-self: end; padding: .58rem .84rem; border: 1px solid var(--strong-line) }
+.primary-nav a:is(:hover, [aria-current="page"]) { box-shadow: inset 0 -2px var(--sun) }
+.join-link { justify-self: end; padding: .58rem .84rem; border: 1px solid var(--ink) }
+.join-link { background: var(--sun) }
 .join-link .join-arrow { margin-left: .4rem }
 .hero { display: grid; grid-template-columns: 1.03fr 1fr; align-items: stretch; gap: clamp(2rem, 4.4vw, 5.4rem); padding: clamp(2.8rem, 6.1vw, 6rem) 0 clamp(2rem, 4.2vw, 4rem) }
 .hero-copy { align-self: center; min-width: 0 }
@@ -45,9 +52,11 @@ main { min-height: 61vh }
   font: 500 .73rem/1.4 var(--mono); letter-spacing: .055em
 }
 .overline { display: flex; align-items: center; flex-wrap: wrap; gap: .7rem; text-transform: uppercase; color: var(--muted) }
-.dash { display: inline-block; height: 1px; width: 27px; background: var(--accent) }
+.dash { display: inline-block; height: 2px; width: 27px; background: var(--sun) }
 .hero h1 { font-size: clamp(3rem, 5.8vw, 5.85rem); letter-spacing: -.058em; line-height: 1.02; margin: 1.18rem 0 .85rem }
 .tagline { font: italic clamp(1.3rem, 2.24vw, 2.06rem)/1.25 var(--serif); letter-spacing: -.025em; color: var(--accent) }
+.tagline span { box-shadow: inset 0 -.25em var(--sun) }
+.tagline span { box-decoration-break: clone }
 .intro { color: var(--muted); max-width: 44ch; margin-top: 1.26rem }
 .onboarding { margin-top: 2rem; max-width: 532px }
 .command { display: flex; align-items: stretch; justify-content: space-between; border: 1px solid var(--line); background: #f4f4f4; min-width: 0 }
@@ -57,6 +66,7 @@ main { min-height: 61vh }
 .onboarding-links { display: flex; flex-wrap: wrap; gap: .9rem 1.5rem; margin-top: .68rem; font-size: .83rem }
 .onboarding-links a { text-decoration: none }
 .onboarding-links .text-link { color: var(--accent); font-weight: 650 }
+.onboarding-links .text-link:hover { text-decoration: underline 2px var(--sun) }
 .plate { width: 100%; min-width: 0; align-content: stretch; background: var(--night); color: #fff; border: 1px solid #000 }
 .plate figcaption, .plate-foot { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: .96rem 1.1rem; color: var(--night-soft); font-size: .68rem; text-transform: uppercase }
 .plate figcaption { border-bottom: 1px solid #404040 }
@@ -69,6 +79,7 @@ main { min-height: 61vh }
 .plate-empty { position: absolute; left: 50%; top: 51%; transform: translate(-50%, -50%); max-width: 75%; padding: .4rem .62rem; color: #fff; background: var(--night); text-align: center; font: .72rem/1.5 var(--mono) }
 .plate-foot { border-top: 1px solid #404040 }
 .plate-foot a, .zoom-btn { color: var(--sun); text-decoration: none }
+.plate-foot a:hover, .zoom-btn:hover { text-decoration: underline }
 .zoom-btn { font: inherit; text-transform: uppercase; padding: 0; border: none; background: transparent }
 .plate-full .projection { height: clamp(290px, 53vw, 610px) }
 .sky-index { display: grid; grid-template-columns: repeat(auto-fit, minmax(205px, 1fr)); gap: 0 1.6rem; margin-top: 1.2rem }
@@ -84,6 +95,7 @@ main { min-height: 61vh }
 .home-grid { margin-top: clamp(2.5rem, 4vw, 4rem) }
 .section-head { display: flex; justify-content: space-between; gap: 1rem; align-items: baseline; margin-bottom: .8rem }
 .section-head a, .small-record a { font-size: .8rem; color: var(--accent); white-space: nowrap }
+.section-head a, .small-record a { text-decoration-color: var(--sun) }
 .records, .timeline { border-top: 1px solid var(--line); margin-top: .75rem }
 .record, .event { display: flex; align-items: baseline; justify-content: space-between; gap: .6rem 1rem; padding: .94rem 0; border-bottom: 1px solid var(--line) }
 .record-title { font: 400 1.27rem/1.3 var(--serif); text-decoration: none }
@@ -97,6 +109,7 @@ main { min-height: 61vh }
 .event strong { font-size: .88rem; font-weight: 600 }
 .event time { margin-left: auto; flex-shrink: 0; text-align: right }
 .event-dot { width: 7px; height: 7px; display: inline-block; flex: 0 0 7px; align-self: center; background: #ffda00; border-radius: 50% }
+.event-dot { border: 1px solid var(--ink) }
 .event .record-meta a + a, .event .record-meta a + span { margin-left: .4rem }
 .page-head { padding: 3.8rem 0 1.9rem; border-bottom: 1px solid var(--strong-line); margin-bottom: 1.65rem }
 .page-head h1 { font-size: clamp(2.65rem, 5.6vw, 5.15rem); line-height: 1.06; letter-spacing: -.055em; margin: .75rem 0 .65rem; overflow-wrap: anywhere }
@@ -119,6 +132,7 @@ td { font-size: .9rem }
 .board-tabs { display: flex; flex-wrap: wrap; gap: .55rem 1.5rem; margin-bottom: 1.4rem }
 .board-tabs a { border-bottom: 1px solid transparent; padding-block: .45rem; text-decoration: none; font-size: .9rem }
 .board-tabs a[aria-current="page"] { border-color: var(--accent); color: var(--accent) }
+.board-tabs a:is(:hover, [aria-current="page"]) { box-shadow: inset 0 -2px var(--sun) }
 .definitions { display: flex; flex-wrap: wrap; gap: .9rem 2.6rem; margin: 0 0 1.5rem }
 .definitions dt { color: var(--muted); text-transform: uppercase }
 .definitions dd { margin: .22rem 0 0; font: 1.2rem/1.3 var(--serif) }
@@ -145,14 +159,14 @@ td { font-size: .9rem }
 .ephemeris-measurements { grid-template-columns: repeat(3, minmax(0, 1fr)) }
 .ephemeris-measurements { max-width: 44rem }
 .ephemeris-measurements { gap: .9rem clamp(.6rem, 3vw, 2rem) }
-.notice { border-left: 2px solid var(--accent); padding: .62rem .8rem; margin-bottom: 1.3rem; font: .73rem/1.5 var(--mono); background: #fff7bf; color: #000 }
+.notice { border-left: 2px solid var(--sun); padding: .62rem .8rem; margin-bottom: 1.3rem; font: .73rem/1.5 var(--mono); background: #fff7bf; color: #000 }
 .chart-panel { border: 1px solid var(--line); background: #fff; min-width: 0 }
 .plot-head { margin-block: 1.8rem .65rem }
 .chart-top, .chart-controls { display: flex; align-items: center; justify-content: space-between; gap: .4rem; flex-wrap: wrap; padding: .55rem .75rem }
 .chart-top { border-bottom: 1px solid var(--line) }
 .segments { display: flex; gap: .18rem; flex-wrap: wrap }
 .segments button, .chart-controls button { border: 1px solid transparent; background: none; padding: .35rem .55rem; font-size: .83rem }
-.segments button[aria-pressed=true] { background: #fff7bf; border-color: #c8c8c8; color: #000 }
+.segments button[aria-pressed=true] { background: var(--sun); border-color: var(--ink); color: #000 }
 .chart-csv, .chart-readout, .chart-controls label { font: .72rem/1.5 var(--mono) }
 .chart-controls { justify-content: start; border-top: 1px solid var(--line) }
 .chart-controls button { border-color: var(--line); min-width: 2rem }
@@ -166,6 +180,7 @@ td { font-size: .9rem }
 .detail-grid section p { color: var(--muted); margin-top: .6rem }
 .file-list { display: flex; gap: .5rem 1.1rem; flex-wrap: wrap; margin: .8rem 0 }
 .file-list a { font-size: .85rem; color: var(--accent); overflow-wrap: anywhere }
+.file-list a { text-decoration-color: var(--sun) }
 .evidence-files { border-top: 1px solid var(--line) }
 .evidence-files:last-of-type { border-bottom: 1px solid var(--line) }
 .evidence-files summary { padding: .66rem .15rem }
@@ -203,11 +218,13 @@ td { font-size: .9rem }
   .hero { gap: 2rem }
   .hero h1 { font-size: clamp(2.8rem, 6.5vw, 4.65rem) }
 }
-@media (max-width: 800px) {
-  .frame { width: calc(100% - 38px) }
-  .masthead { grid-template-columns: 1fr auto; padding: .85rem 0 .45rem; row-gap: .7rem }
+@media (max-width: 900px) {
+  .masthead { grid-template-columns: minmax(0, 1fr) auto; padding: .85rem 0 .45rem; row-gap: .7rem }
   .primary-nav { grid-column: 1 / -1; grid-row: 2; gap: 0; justify-content: space-between; max-width: 530px }
   .primary-nav a { padding: .56rem .15rem }
+}
+@media (max-width: 800px) {
+  .frame { width: calc(100% - 38px) }
   .hero { grid-template-columns: 1fr; gap: 1.85rem; padding: 2.3rem 0 1.65rem }
   .hero h1 { font-size: clamp(3.1rem, 8vw, 5rem); margin-top: .92rem }
   .desktop-break { display: none }
@@ -218,7 +235,7 @@ td { font-size: .9rem }
   .site-footer { margin-top: 2.9rem }
 }
 @media (max-width: 480px) {
-  .wordmark { font-size: 1.25rem; gap: .43rem }
+  .wordmark { width: 182px }
   .join-link { padding: .37rem .48rem; font-size: .75rem }
   .join-link .join-arrow { margin-left: .12rem }
   .primary-nav a { font-size: .83rem }
@@ -245,8 +262,6 @@ td { font-size: .9rem }
   .join-label { display: none }
   .frame { width: calc(100% - 26px) }
 }
-
-/* Sponsorship, GitHub presence and operator surface */
 
 .masthead-end { display: flex; align-items: center; gap: .95rem; justify-self: end }
 .icon-link { display: inline-flex; align-items: center; justify-content: center; width: 2.1rem; height: 2.1rem; color: var(--muted); text-decoration: none }

@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex, nofollow">
   <title>Sponsorship administration | Left to Discover</title>
+  <link rel="icon" type="image/svg+xml" sizes="any" href="/static/favicon.svg">
   <link rel="stylesheet" href="/static/site.css">
   <script type="module" src="/static/site.js"></script>
 </head>
@@ -12,7 +13,7 @@
 <a class="skip" href="#content">Skip to content</a>
 <header class="site-header">
   <div class="frame masthead">
-    <a class="wordmark" href="/"><span class="mark" aria-hidden="true">✳</span>Left to Discover</a>
+    <a class="wordmark" href="/"><img src="/static/identity-lockup.svg" alt="left to discover" width="485" height="64"></a>
     <p class="overline admin-overline">Operator</p>
     <a class="join-link" href="/">View site<span class="join-arrow" aria-hidden="true">↗</span></a>
   </div>
@@ -70,7 +71,9 @@
               <option value="">Use linked payment</option>
               {% for payment in payments %}{% if payment.state == 'verified' %}<option value="{{ payment.id }}" {% if payment.id == item.payment_id %}selected{% endif %}>{{ payment.tier }} · {{ payment.asset }} · {{ payment.txid[:12] }}…</option>{% endif %}{% endfor %}
             </select>
-            <button type="submit">Publish</button>
+            <label>Start date (UTC) <input type="date" name="starts"></label>
+            <label>Expiration date (UTC) <input type="date" name="expires"></label>
+            <button type="submit">Approve placement</button>
           </form>
           <form method="post" action="/admin/sponsors/{{ item.id }}/status" class="admin-actions">
             <select name="status" aria-label="Set status for {{ item.name }}">
@@ -101,6 +104,7 @@
   </section>
 
   <section class="subsection"><h2>Payment submissions</h2>
+    <p class="fine-print">Verify that the claimant controls the payment or has the sender’s authorization before approving a public placement. The blockchain confirms the transfer but does not identify the sponsor.</p>
     {% if payments %}
     <div class="table-scroll" tabindex="0" aria-label="Payment submissions">
     <table class="admin-table"><thead><tr>

@@ -6,9 +6,12 @@ module only reads and writes the two sponsorship tables.
 
 from __future__ import annotations
 
-from sqlalchemy import select
+from decimal import Decimal
 
-from . import sponsorship, store as db
+from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
+
+from . import sponsor_chains, sponsorship, store as db
 
 
 def public_record(config, row):
@@ -41,7 +44,7 @@ def published(conn, config, now=None):
         tier = tiers.get(row["tier"])
         if tier is None:
             continue
-        if row["expires"] is not None and row["expires"] <= now:
+        if (row["starts"] is not None and row["starts"] > now) or (row["expires"] is not None and row["expires"] <= now):
             continue
         live.append((tier, public_record(config, row)))
     live.sort(key=lambda item: (item[0].priority, item[1]["priority"], item[1]["name"].lower()))
@@ -134,13 +137,15 @@ def update(store, config, sponsor_id, *, name=None, url=None, tier=None, stateme
         if logo is not None:
             values["logo_media_type"] = sponsorship.sniff_logo(logo, rules)
             values["logo_sha256"] = db.save_object(store.root, logo)
+        if current["status"] == "published" and any(values[key] != current[key] for key in values if key != "updated"):
+            values["status"] = "pending"
         conn.execute(db.sponsors.update().where(db.sponsors.c.id == sponsor_id).values(**values))
         db.audit(conn, "sponsor_updated", sponsor_id=sponsor_id, fields=sorted(values))
     return sponsor_id
 
 
 def approve(store, config, sponsor_id, *, payment_id=None, starts=None, expires=None):
-    """Publish a placement. Requires a verified payment unless configuration waives it."""
+    """Publish a placement after checking its verified payment and tier."""
     now = db.timestamp()
     with store.write() as conn:
         sponsor = conn.execute(store.lock(db.sponsors.select().where(db.sponsors.c.id == sponsor_id))).mappings().one_or_none()
@@ -149,19 +154,21 @@ def approve(store, config, sponsor_id, *, payment_id=None, starts=None, expires=
         tier = _tier(config, sponsor["tier"])
         if payment_id is None:
             payment_id = sponsor["payment_id"]
-        if config.rules.require_verified_payment:
-            if not payment_id:
-                raise ValueError("A verified payment is required before publication")
-            payment = conn.execute(db.sponsor_payments.select().where(
-                db.sponsor_payments.c.id == payment_id)).mappings().one_or_none()
-            if not payment or payment["state"] != "verified":
-                raise ValueError("The linked payment is not verified")
-            linked = conn.execute(select(db.sponsors.c.id).where(
-                db.sponsors.c.payment_id == payment_id, db.sponsors.c.id != sponsor_id)).first()
-            if linked:
-                raise ValueError("That payment already activates another placement")
-            if payment["tier"] != sponsor["tier"]:
-                raise ValueError("Payment tier does not match the sponsor tier")
+        if not payment_id:
+            raise ValueError("A verified payment is required before publication")
+        payment = conn.execute(store.lock(db.sponsor_payments.select().where(
+            db.sponsor_payments.c.id == payment_id))).mappings().one_or_none()
+        if not payment or payment["state"] != "verified":
+            raise ValueError("The linked payment is not verified")
+        if payment["tier"] != sponsor["tier"]:
+            raise ValueError("Payment tier does not match the sponsor tier")
+        linked = conn.execute(select(db.sponsors.c.id).where(
+            db.sponsors.c.payment_id == payment_id, db.sponsors.c.id != sponsor_id)).first()
+        checks = dict(payment["checks"] or {})
+        if linked or checks.get("placement_id") not in (None, sponsor_id):
+            raise ValueError("That payment already activates another placement")
+        checks["placement_id"] = sponsor_id
+        conn.execute(db.sponsor_payments.update().where(db.sponsor_payments.c.id == payment_id).values(checks=checks))
         start = float(starts) if starts is not None else (sponsor["starts"] or now)
         if expires is not None:
             end = float(expires)
@@ -203,11 +210,9 @@ def submit_payment(store, config, *, tier, method_id, txid, sponsor_name, url=""
     method = config.method(method_id)
     if method is None:
         raise ValueError("Unknown payment method")
-    if not method.payable:
+    if not method.payable or not config.payment_policy_ready:
         raise ValueError("This payment method is not enabled")
-    cleaned_txid = sponsorship.clean_text(txid, 128)
-    if not sponsorship.TXID.match(cleaned_txid):
-        raise ValueError("Transaction hash is not a valid identifier")
+    cleaned_txid = sponsor_chains.transaction_id(method.chain, txid.strip())
     name = sponsorship.clean_text(sponsor_name, config.rules.max_name_length)
     if not name:
         raise ValueError("A sponsor name is required")
@@ -215,21 +220,25 @@ def submit_payment(store, config, *, tier, method_id, txid, sponsor_name, url=""
     quote = method.quote(tier_record)
     payment_id = db.identifier()
     now = db.timestamp()
-    with store.write() as conn:
-        existing = conn.execute(select(db.sponsor_payments.c.id).where(
-            db.sponsor_payments.c.network == method.network,
-            db.sponsor_payments.c.txid == cleaned_txid)).first()
-        if existing:
-            raise ValueError("This transaction has already been submitted")
-        conn.execute(db.sponsor_payments.insert().values(
-            id=payment_id, tier=tier_record.id, method=method.id, asset=method.asset,
-            network=method.network, address=method.address,
-            amount_expected=str(quote) if quote is not None else None,
-            txid=cleaned_txid, sponsor_name=name, url=link,
-            note=sponsorship.clean_text(note, 600), state="submitted", created=now))
-        db.audit(conn, "sponsor_payment_submitted", payment_id=payment_id, tier=tier_record.id,
-                 network=method.network)
+    try:
+        with store.write() as conn:
+            conn.execute(db.sponsor_payments.insert().values(
+                id=payment_id, tier=tier_record.id, method=method.id, asset=method.asset,
+                network=method.network, address=method.address,
+                amount_expected=str(quote) if quote is not None else None,
+                txid=cleaned_txid, sponsor_name=name, url=link,
+                checks={"method_terms": method_terms(method, config)},
+                note=sponsorship.clean_text(note, 600), state="submitted", created=now))
+            db.audit(conn, "sponsor_payment_submitted", payment_id=payment_id, tier=tier_record.id,
+                     network=method.network)
+    except IntegrityError as error:
+        raise ValueError("This transaction has already been submitted") from error
     return payment_id
+
+
+def method_terms(method, config):
+    return {"chain": method.chain, "chain_id": method.chain_id, "contract": method.contract,
+            "decimals": method.decimals, "amount_tolerance": config.rules.amount_tolerance}
 
 
 def verify(store, config, payment_id, observer=None):
@@ -247,17 +256,28 @@ def verify(store, config, payment_id, observer=None):
         raise ValueError("The configured payment method has been removed")
     if not method.payable:
         raise ValueError("This payment method is no longer enabled")
-    expected = method.quote(_tier(config, payment["tier"]))
+    if (method.network, method.asset, method.address) != (payment["network"], payment["asset"], payment["address"]):
+        raise ValueError("The payment method changed since this transaction was submitted")
+    terms = method_terms(method, config)
+    saved_terms = (payment["checks"] or {}).get("method_terms")
+    if saved_terms and any(saved_terms[key] != terms[key] for key in ("chain", "chain_id", "contract", "decimals")):
+        raise ValueError("The payment asset or chain changed since this transaction was submitted")
+    terms = saved_terms or terms
+    expected = Decimal(payment["amount_expected"]) if payment["amount_expected"] is not None else None
     try:
         observed = observer(method, payment["txid"])
-        checks = sponsorship.compare(method, observed, expected, config.rules.amount_tolerance)
+        checks = sponsorship.compare(method, observed, expected, terms["amount_tolerance"])
     except sponsorship.VerificationError as error:
         checks = {"status": "unverified", "error": str(error)}
+    checks["method_terms"] = terms
     now = db.timestamp()
     state = "verified" if checks.get("status") == "verified" else "unverified"
     with store.write() as conn:
-        conn.execute(db.sponsor_payments.update().where(db.sponsor_payments.c.id == payment_id).values(
-            state=state, checks=checks, verified_at=now if state == "verified" else None))
+        changed = conn.execute(db.sponsor_payments.update().where(db.sponsor_payments.c.id == payment_id,
+                                                                 db.sponsor_payments.c.state.in_(("submitted", "unverified")))
+                               .values(state=state, checks=checks, verified_at=now if state == "verified" else None)).rowcount
+        if not changed:
+            raise ValueError("This payment has already been resolved")
         db.audit(conn, "sponsor_payment_checked", payment_id=payment_id, state=state)
     return {"payment_id": payment_id, "state": state, "checks": checks}
 

@@ -8,15 +8,21 @@ operator approval; the token is never stored in the database or in a page.
 import hmac
 import json
 import os
+import re
+from datetime import UTC, date, datetime, time
 from hashlib import sha256
+from urllib.parse import urlencode
 
-from fastapi import APIRouter, Request
+from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import HTMLResponse, RedirectResponse, Response
+from starlette.concurrency import run_in_threadpool
 
 from . import sponsorship, sponsors, store as db
+from .sponsorship import same_origin
 
 admin = APIRouter(prefix="/admin", include_in_schema=False)
 SESSION_MESSAGE = b"ltd-admin-session-v1"
+SESSION_SECONDS = 8 * 3600
 MAX_FORM_BYTES = 64 * 1024
 MAX_LOGO_BODY = 512 * 1024
 
@@ -26,27 +32,28 @@ def admin_token():
     return value if len(value) >= 32 else ""
 
 
-def session_value(key):
-    return hmac.new(key.encode("utf-8"), SESSION_MESSAGE, sha256).hexdigest()
+def session_value(key, expires=None):
+    expires = int(db.timestamp()) + SESSION_SECONDS if expires is None else expires
+    signature = hmac.new(key.encode("utf-8"), SESSION_MESSAGE + str(expires).encode("ascii"), sha256).hexdigest()
+    return f"{expires}.{signature}"
 
 
 def authorized(request):
     key = admin_token()
     if not key:
         return False
-    return hmac.compare_digest(request.cookies.get("ltd_admin", ""), session_value(key))
-
-
-def same_origin(request):
-    origin = request.headers.get("origin")
-    if origin is None:
-        return True
-    expected = request.app.state.public_url or f"{request.url.scheme}://{request.url.netloc}"
-    return origin.rstrip("/") == expected.rstrip("/")
+    cookie = request.cookies.get("ltd_admin", "")
+    if not re.fullmatch(r"[0-9]{1,12}\.[0-9a-f]{64}", cookie):
+        return False
+    expires = int(cookie.split(".", 1)[0])
+    return expires > db.timestamp() and hmac.compare_digest(cookie, session_value(key, expires))
 
 
 async def form(request):
-    return sponsorship.parse_form(await request.body(), MAX_FORM_BYTES)
+    try:
+        return sponsorship.parse_form(await sponsorship.form_body(request, MAX_FORM_BYTES), MAX_FORM_BYTES)
+    except ValueError as error:
+        raise HTTPException(400, str(error)) from error
 
 
 def page(request, **data):
@@ -65,14 +72,13 @@ def page(request, **data):
 
 
 def back(request, notice=None, error=None, anchor=""):
-    target = request.url.path
-    query = []
+    query = {}
     if notice:
-        query.append("notice=" + notice)
+        query["notice"] = notice
     if error:
-        query.append("error=" + error)
-    suffix = ("?" + "&".join(query)) if query else ""
-    return RedirectResponse(target + suffix + anchor, status_code=303)
+        query["error"] = error
+    suffix = ("?" + urlencode(query)) if query else ""
+    return RedirectResponse("/admin" + suffix + anchor, status_code=303)
 
 
 @admin.get("", response_class=HTMLResponse)
@@ -104,12 +110,14 @@ async def login(request: Request):
     response = RedirectResponse("/admin", status_code=303)
     secure = (request.app.state.public_url or "").startswith("https://")
     response.set_cookie("ltd_admin", session_value(key), httponly=True, samesite="strict",
-                        secure=secure, path="/admin", max_age=8 * 3600)
+                        secure=secure, path="/admin", max_age=SESSION_SECONDS)
     return response
 
 
 @admin.post("/session/delete")
 async def logout(request: Request):
+    if not same_origin(request):
+        return RedirectResponse("/admin?error=origin", status_code=303)
     response = RedirectResponse("/admin", status_code=303)
     response.delete_cookie("ltd_admin", path="/admin")
     return response
@@ -192,8 +200,10 @@ async def approve(sponsor_id: str, request: Request):
         return refusal
     fields = await form(request)
     try:
+        starts, expires = [datetime.combine(date.fromisoformat(fields[key]), time(), UTC).timestamp()
+                           if fields.get(key) else None for key in ("starts", "expires")]
         sponsors.approve(request.app.state.store, request.app.state.sponsorship, sponsor_id,
-                         payment_id=fields.get("payment_id") or None)
+                         payment_id=fields.get("payment_id") or None, starts=starts, expires=expires)
     except (ValueError, TypeError) as error:
         return back(request, error=str(error))
     return back(request, notice="published")
@@ -231,7 +241,7 @@ async def verify_payment(payment_id: str, request: Request):
     if refusal:
         return refusal
     try:
-        sponsors.verify(request.app.state.store, request.app.state.sponsorship, payment_id)
+        await run_in_threadpool(sponsors.verify, request.app.state.store, request.app.state.sponsorship, payment_id)
     except ValueError as error:
         return back(request, error=str(error))
     return back(request, notice="checked")

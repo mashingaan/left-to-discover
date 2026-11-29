@@ -21,6 +21,6 @@ def svg(text, scale=4):
     except ImportError:
         return None
     try:
-        return segno.make(text, error="m").svg_inline(scale=scale, border=2, omitsize=True)
+        return segno.make_qr(text, error="m").svg_inline(scale=scale, border=4, omitsize=True, light="#fff")
     except Exception:
         return None

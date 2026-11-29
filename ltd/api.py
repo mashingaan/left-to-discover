@@ -424,7 +424,8 @@ def create_app(store=None):
         response.headers["X-Frame-Options"] = "DENY"
         if response.headers.get("content-type", "").startswith("text/html") and path not in ("/docs", "/redoc", "/docs/oauth2-redirect"):
             response.headers["Content-Security-Policy"] = PAGE_POLICY
-        if path in ("/api/v1/register", "/api/v1/status", "/api/v1/next") or request.headers.get("authorization"):
+        if (path in ("/api/v1/register", "/api/v1/status", "/api/v1/next", "/", "/sponsors", "/support") or
+                path.startswith(("/admin", "/support/", "/sponsors/")) or request.headers.get("authorization")):
             response.headers["Cache-Control"] = "no-store"
         return response
 

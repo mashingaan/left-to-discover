@@ -1,3 +1,9 @@
+x-ltd-runtime: &runtime
+  LTD_DATABASE: postgresql+psycopg2://ltd:${LTD_POSTGRES_PASSWORD}@database:5432/ltd
+  LTD_DATA: /state
+  LTD_PUBLIC_URL: ${LTD_PUBLIC_URL:-http://localhost:8000}
+  LTD_TRUSTED_PROXY_IPS: ${LTD_TRUSTED_PROXY_IPS:-127.0.0.1}
+
 services:
   database:
     image: postgres:16
@@ -20,16 +26,15 @@ services:
     depends_on:
       database:
         condition: service_healthy
-    environment: &runtime
-      LTD_DATABASE: postgresql+psycopg2://ltd:${LTD_POSTGRES_PASSWORD}@database:5432/ltd
-      LTD_DATA: /state
-      LTD_PUBLIC_URL: ${LTD_PUBLIC_URL:-http://localhost:8000}
-      LTD_TRUSTED_PROXY_IPS: ${LTD_TRUSTED_PROXY_IPS:-127.0.0.1}
+    environment:
+      <<: *runtime
       LTD_ADMIN_TOKEN: ${LTD_ADMIN_TOKEN:-}
+      LTD_SPONSORSHIP_CONFIG: /run/ltd/sponsorship.json
     ports:
       - "127.0.0.1:8000:8000"
     volumes:
       - evidence:/state
+      - ${LTD_SPONSORSHIP_CONFIG_PATH:-./ltd/data/sponsorship.json}:/run/ltd/sponsorship.json:ro
     read_only: true
     tmpfs: ["/tmp"]
     cap_drop: [ALL]
