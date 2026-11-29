@@ -289,7 +289,11 @@ td { font-size: .9rem }
 
 .support-list { padding-left: 1.05rem }
 .support-list li { margin: .45rem 0 }
-.tier-table { min-width: 640px }
+.sponsor-tiers { border-top: 1px solid var(--line) }
+.sponsor-tier { display: grid; grid-template-columns: 1fr 1.35fr 1fr 2.25fr; align-items: baseline; gap: .45rem 1rem; padding: 1rem 0; border-bottom: 1px solid var(--line) }
+.sponsor-tier h3 { margin: 0; font: 600 1.05rem/1.25 var(--serif) }
+.sponsor-tier .record-meta { white-space: normal }
+.tier-placement { margin: 0; font-size: .87rem }
 .tier-amount { white-space: nowrap; font-variant-numeric: tabular-nums }
 .tier-benefits { margin: 0; padding-left: 1.05rem; font-size: .87rem; color: var(--muted) }
 .tier-benefits li { margin: .2rem 0 }
@@ -337,11 +341,16 @@ td { font-size: .9rem }
   .sponsor-strip { gap: .6rem 1.3rem }
   .sponsor-mark img { max-width: 130px }
 }
+@media (max-width: 720px) {
+  .sponsor-tier { grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) }
+  .tier-amount { justify-self: end; text-align: right; white-space: normal }
+  .tier-placement, .tier-benefits { grid-column: 1 / -1 }
+}
+
 @media (max-width: 480px) {
   .masthead-end { gap: .5rem }
   .sponsor-band { padding: 1rem 0 1.1rem }
   .sponsor-slot { font-size: .66rem; padding: .45rem .6rem }
-  .tier-table { min-width: 560px }
 }
 
 @media (max-width: 365px) {

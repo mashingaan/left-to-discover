@@ -382,7 +382,7 @@ async def render_pages(network):
             support = await client.get("/support")
             assert support.status_code == 200
             for phrase in ("What sponsorship pays for", "Tiers", "Backer", "Lead Sponsor",
-                           "Payments are not open", "not authorship"):
+                           "Payments are not open", "no authorship"):
                 assert phrase in support.text
             assert "bc1" not in support.text and "0x" not in support.text
 

@@ -394,8 +394,8 @@
       <section class="prose"><h2>What sponsorship pays for</h2>
         <ul class="support-list">{% for item in config.funding %}<li>{{ item }}</li>{% endfor %}</ul>
       </section>
-      <section class="prose"><h2>What it cannot buy</h2>
-        <p>Sponsorship is not authorship, discovery credit, research influence, or an investment. It does not grant access to targets, verification outcomes, or attribution.</p>
+      <section class="prose"><h2>Scientific independence</h2>
+        <p>Sponsorship conveys no authorship, discovery credit, research influence, preferential access, or investment interest.</p>
         <p>Verification is performed by an independent worker on pinned observations. Its result depends on the data and the method, not on who paid for the servers.</p>
         <h2>How it works</h2>
         <ol class="handbook-steps">
@@ -403,25 +403,26 @@
           <li>Send the quoted amount from your own wallet to the published address.</li>
           <li>Submit the transaction hash. Nothing is published at this point.</li>
           <li>The operator re-reads the transaction from the chain and checks the destination, asset, amount and finality.</li>
-          <li>After verification and explicit approval, the placement appears here and on the home page.</li>
+          <li>After verification and approval, the placement appears in the sponsor directory and any additional locations included in the tier.</li>
         </ol>
         <p class="fine-print">This project never asks for a seed phrase or private key. Payments are non-custodial: funds move directly to the project’s wallet. There is no token, no revenue share and no financial return.</p>
       </section>
     </div>
     <section class="subsection" id="tiers"><h2>Tiers</h2>
-      <div class="table-scroll" tabindex="0" aria-label="Sponsorship tiers">
-      <table class="tier-table"><thead><tr><th scope="col">Tier</th><th scope="col">Amount</th><th scope="col">Placement</th><th scope="col">Benefits</th></tr></thead><tbody>
+      <div class="sponsor-tiers">
       {% for tier in tiers %}
-        <tr><th scope="row">{{ tier.name }}</th>
-          <td class="tier-amount">{% if tier.amount is none %}Any amount{% else %}{{ config.currency }} {{ '{:,.0f}'.format(tier.amount) }}{% endif %}<br><span class="record-meta">{{ tier.cadence }}{% if tier.duration_days %} · {{ tier.duration_days }} days of placement{% endif %}</span></td>
-          <td>{{ tier.slot|words }}{% if tier.logo_px %} · logo {{ tier.logo_px }} px{% endif %}</td>
-          <td><ul class="tier-benefits">{% for benefit in tier.benefits %}<li>{{ benefit }}</li>{% endfor %}</ul></td></tr>
+        <article class="sponsor-tier">
+          <h3>{{ tier.name }}</h3>
+          <div class="tier-amount">{% if tier.amount is none %}Any amount{% else %}{{ config.currency }} {{ tier.amount|amount }}{% endif %}<br><span class="record-meta">{{ tier.cadence }}{% if tier.duration_days %} · {{ tier.duration_days }} days of placement{% endif %}</span></div>
+          <p class="tier-placement">{{ tier.slot|words }}{% if tier.logo_px %} · logo {{ tier.logo_px }} px{% endif %}</p>
+          {% if tier.benefits %}<ul class="tier-benefits">{% for benefit in tier.benefits %}<li>{{ benefit }}</li>{% endfor %}</ul>{% endif %}
+        </article>
       {% endfor %}
-      </tbody></table></div>
+      </div>
     </section>
     <section class="subsection" id="pay"><h2>Payments</h2>
       {% if payments %}
-      <p class="fine-print">Amounts follow the operator’s reference rate; the quoted figure is the minimum accepted for the tier. Send from a wallet you control and keep the transaction hash.</p>
+      <p class="fine-print">Amounts follow the operator’s reference rate and are shown by tier. Send from a wallet you control and keep the transaction hash.</p>
       <p class="fine-print"><a href="{{ config.terms_url }}">Payment terms</a> · <a href="{{ config.privacy_url }}">Privacy notice</a> · <a href="{{ config.contact_url }}">Sponsorship contact</a></p>
       {% for entry in payments %}
       <article class="payment-card">
