@@ -25,12 +25,32 @@ SPOC = re.compile(r"tess\d{13}-s(\d{4})-(\d{16})-\d{4}-[a-z]_lc\.fits")
 QLP = re.compile(r"hlsp_qlp_tess_ffi_s(\d{4})-(\d{16})_tess_v01_llc\.fits")
 ARCHIVE_SUFFIXES = (".stsci.edu", ".caltech.edu", ".uni-heidelberg.de", ".amazonaws.com")
 LIMIT = 32 * 1024 * 1024
+ATTEMPTS = 3
+# Statuses where the archive is asking for patience rather than reporting a fault.
+RETRY_STATUS = (429, 500, 502, 503, 504)
+
+
+def retry_after(response, attempt):
+    """Wait as long as the archive asks, within a bound that keeps a job moving."""
+    header = response.headers.get("Retry-After", "")
+    try:
+        requested = float(header)
+    except ValueError:
+        requested = 0.0
+    return min(max(requested, 2 ** attempt), 60)
 
 
 def fetch(url, params=None, limit=LIMIT):
-    for attempt in range(2):
+    """Fetch an archive body, retrying the failures that a retry can fix."""
+    for attempt in range(ATTEMPTS):
+        last = attempt + 1 == ATTEMPTS
         try:
             with requests.get(url, params=params, timeout=(8, 25), stream=True) as response:
+                if response.status_code in RETRY_STATUS:
+                    if last:
+                        response.raise_for_status()
+                    time.sleep(retry_after(response, attempt))
+                    continue
                 response.raise_for_status()
                 if not (requests.utils.urlparse(response.url).hostname or "").endswith(ARCHIVE_SUFFIXES):
                     raise ValueError("Unexpected archive download host")
@@ -41,9 +61,9 @@ def fetch(url, params=None, limit=LIMIT):
                         raise ValueError("Archive response exceeded the transfer limit")
                 return bytes(payload)
         except (requests.Timeout, requests.ConnectionError):
-            if attempt:
+            if last:
                 raise
-            time.sleep(1)
+            time.sleep(min(2 ** attempt, 8))
 
 
 def csv_rows(payload, expected):
@@ -85,6 +105,22 @@ def sector_products(sector):
     return records
 
 
+def verified_product(payload, tic, sector):
+    """Reject a body whose identity, structure or FITS checksum does not match."""
+    with fits.open(io.BytesIO(payload), memmap=False) as hdus:
+        if len(hdus) < 2:
+            raise ValueError("FITS product is missing its light curve table")
+        if int(hdus[0].header["TICID"]) != tic or int(hdus[0].header["SECTOR"]) != sector:
+            raise ValueError("FITS header identity does not match the assignment")
+        # A body cut short loses whole trailing HDUs without complaint, so the
+        # block structure has to be checked as well as the checksum.
+        end = max(hdu.fileinfo()["datLoc"] + hdu.fileinfo()["datSpan"] for hdu in hdus)
+        if len(payload) % 2880 or end != len(payload):
+            raise ValueError("FITS product is truncated or has trailing bytes")
+        verify_fits(payload, hdus)
+    return payload
+
+
 def product_bytes(record, tic, cache):
     name = record["name"]
     is_qlp = record["pipeline"] == "QLP"
@@ -101,24 +137,26 @@ def product_bytes(record, tic, cache):
     cache.mkdir(parents=True, exist_ok=True)
     destination = cache / name
     if destination.exists():
-        if destination.stat().st_size > LIMIT:
-            raise ValueError("Cached FITS exceeds the transfer limit")
+        # A cache body is only a shortcut. If it does not verify, refetch it
+        # rather than failing the analysis on a local file we cannot trust.
         payload = destination.read_bytes()
+        try:
+            if len(payload) > LIMIT:
+                raise ValueError("Cached FITS exceeds the transfer limit")
+            return verified_product(payload, tic, record["sector"])
+        except (ValueError, OSError, KeyError):
+            destination.unlink(missing_ok=True)
+    if is_qlp:
+        payload = fetch(expected["download_url"])
     else:
-        if is_qlp:
-            payload = fetch(expected["download_url"])
-        else:
-            try:
-                payload = fetch(MAST, {"uri": uri})
-            except requests.RequestException:
-                padded = match[2]
-                prefix = "/".join(padded[i:i + 4] for i in range(0, 16, 4))
-                payload = fetch(f"https://stpubdata.s3.amazonaws.com/tess/public/tid/s{match[1]}/{prefix}/{name}")
-        with fits.open(io.BytesIO(payload), memmap=False) as hdus:
-            if int(hdus[0].header["TICID"]) != tic or int(hdus[0].header["SECTOR"]) != record["sector"]:
-                raise ValueError("Downloaded FITS header identity does not match the assignment")
-            verify_fits(payload, hdus)
-        cached_write(destination, payload)
+        try:
+            payload = fetch(MAST, {"uri": uri})
+        except requests.RequestException:
+            padded = match[2]
+            prefix = "/".join(padded[i:i + 4] for i in range(0, 16, 4))
+            payload = fetch(f"https://stpubdata.s3.amazonaws.com/tess/public/tid/s{match[1]}/{prefix}/{name}")
+    verified_product(payload, tic, record["sector"])
+    cached_write(destination, payload)
     return payload
 
 
