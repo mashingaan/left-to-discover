@@ -1,0 +1,248 @@
+{
+ "comparison": {
+  "best_is_separated": false,
+  "manifest_sha256": "3a93ae2fd7da0140bf75154e87c1591e5bac5d19546f40d51fa356b26cab6609",
+  "reading": "the intervals overlap, so this comparison does not rank them",
+  "rows": [
+   {
+    "false_alarm_rate": 0.16666666666666666,
+    "interval": [
+     0.7008549515804559,
+     1.0
+    ],
+    "method": "folded-chi2@1.0.0",
+    "recovery": 1.0,
+    "seconds": 14.6,
+    "trials": 9
+   },
+   {
+    "false_alarm_rate": 0.16666666666666666,
+    "interval": [
+     0.5650002944233439,
+     0.9801091123614551
+    ],
+    "method": "reference-bls@1.0.0",
+    "recovery": 0.8888888888888888,
+    "seconds": 2.08,
+    "trials": 9
+   }
+  ]
+ },
+ "lineage": {
+  "folded-chi2": [
+   {
+    "method_id": "folded-chi2",
+    "version": "1.0.0"
+   }
+  ],
+  "reference-bls": [
+   {
+    "method_id": "reference-bls",
+    "version": "1.0.0"
+   }
+  ]
+ },
+ "manifest_sha256": "3a93ae2fd7da0140bf75154e87c1591e5bac5d19546f40d51fa356b26cab6609",
+ "methods": {
+  "folded-chi2": {
+   "by_band": {
+    "long": {
+     "recovered": 3,
+     "trials": 3
+    },
+    "medium": {
+     "recovered": 3,
+     "trials": 3
+    },
+    "short": {
+     "recovered": 3,
+     "trials": 3
+    }
+   },
+   "false_alarm_rate": 0.16666666666666666,
+   "known": [
+    {
+     "catalogued_period_days": 0.8018232054442969,
+     "found_period_days": 0.8017001710863987,
+     "matched": true,
+     "statistic": 7047.331352816272,
+     "status": "ok",
+     "tic": 147131974
+    },
+    {
+     "catalogued_period_days": 3.9790634467443113,
+     "found_period_days": 3.9814138732160647,
+     "matched": true,
+     "statistic": 155.38415374361782,
+     "status": "ok",
+     "tic": 279569718
+    },
+    {
+     "catalogued_period_days": 1.9608022871996862,
+     "found_period_days": 1.9616372050430888,
+     "matched": true,
+     "statistic": 24.635028246113194,
+     "status": "ok",
+     "tic": 307490686
+    }
+   ],
+   "recovery": 1.0,
+   "recovery_interval_95": [
+    0.7008549515804559,
+    1.0
+   ],
+   "seconds_per_target": 14.6,
+   "threshold": 5.373866390945885,
+   "wall_seconds": 321.85
+  },
+  "reference-bls": {
+   "by_band": {
+    "long": {
+     "recovered": 3,
+     "trials": 3
+    },
+    "medium": {
+     "recovered": 2,
+     "trials": 3
+    },
+    "short": {
+     "recovered": 3,
+     "trials": 3
+    }
+   },
+   "false_alarm_rate": 0.16666666666666666,
+   "known": [
+    {
+     "catalogued_period_days": 0.8018232054442969,
+     "found_period_days": 0.8018983588469074,
+     "matched": true,
+     "statistic": 7572.611746656468,
+     "status": "ok",
+     "tic": 147131974
+    },
+    {
+     "catalogued_period_days": 3.9790634467443113,
+     "found_period_days": 3.9790634467443113,
+     "matched": true,
+     "statistic": 151.93073276657708,
+     "status": "ok",
+     "tic": 279569718
+    },
+    {
+     "catalogued_period_days": 1.9608022871996862,
+     "found_period_days": 1.9618034424680852,
+     "matched": true,
+     "statistic": 25.060821761510038,
+     "status": "ok",
+     "tic": 307490686
+    }
+   ],
+   "recovery": 0.8888888888888888,
+   "recovery_interval_95": [
+    0.5650002944233439,
+    0.9801091123614551
+   ],
+   "seconds_per_target": 2.08,
+   "threshold": 7.762875304578527,
+   "wall_seconds": 47.0
+  }
+ },
+ "noise_ppm": 4176.7,
+ "pareto": {
+  "{\"period_band_days\":\"long\"}": [
+   {
+    "false_alarm_rate": 0.16666666666666666,
+    "interval": [
+     0.4385029682449546,
+     1.0
+    ],
+    "manifest_sha256": "3a93ae2fd7da0140bf75154e87c1591e5bac5d19546f40d51fa356b26cab6609",
+    "method": "reference-bls@1.0.0",
+    "recovery": 1.0,
+    "seconds": 2.08,
+    "stratum": {
+     "period_band_days": "long"
+    }
+   }
+  ],
+  "{\"period_band_days\":\"medium\"}": [
+   {
+    "false_alarm_rate": 0.16666666666666666,
+    "interval": [
+     0.4385029682449546,
+     1.0
+    ],
+    "manifest_sha256": "3a93ae2fd7da0140bf75154e87c1591e5bac5d19546f40d51fa356b26cab6609",
+    "method": "folded-chi2@1.0.0",
+    "recovery": 1.0,
+    "seconds": 14.6,
+    "stratum": {
+     "period_band_days": "medium"
+    }
+   },
+   {
+    "false_alarm_rate": 0.16666666666666666,
+    "interval": [
+     0.2076596008020477,
+     0.9385080552796037
+    ],
+    "manifest_sha256": "3a93ae2fd7da0140bf75154e87c1591e5bac5d19546f40d51fa356b26cab6609",
+    "method": "reference-bls@1.0.0",
+    "recovery": 0.6666666666666666,
+    "seconds": 2.08,
+    "stratum": {
+     "period_band_days": "medium"
+    }
+   }
+  ],
+  "{\"period_band_days\":\"short\"}": [
+   {
+    "false_alarm_rate": 0.16666666666666666,
+    "interval": [
+     0.4385029682449546,
+     1.0
+    ],
+    "manifest_sha256": "3a93ae2fd7da0140bf75154e87c1591e5bac5d19546f40d51fa356b26cab6609",
+    "method": "reference-bls@1.0.0",
+    "recovery": 1.0,
+    "seconds": 2.08,
+    "stratum": {
+     "period_band_days": "short"
+    }
+   }
+  ],
+  "{}": [
+   {
+    "false_alarm_rate": 0.16666666666666666,
+    "interval": [
+     0.7008549515804559,
+     1.0
+    ],
+    "manifest_sha256": "3a93ae2fd7da0140bf75154e87c1591e5bac5d19546f40d51fa356b26cab6609",
+    "method": "folded-chi2@1.0.0",
+    "recovery": 1.0,
+    "seconds": 14.6,
+    "stratum": {}
+   },
+   {
+    "false_alarm_rate": 0.16666666666666666,
+    "interval": [
+     0.5650002944233439,
+     0.9801091123614551
+    ],
+    "manifest_sha256": "3a93ae2fd7da0140bf75154e87c1591e5bac5d19546f40d51fa356b26cab6609",
+    "method": "reference-bls@1.0.0",
+    "recovery": 0.8888888888888888,
+    "seconds": 2.08,
+    "stratum": {}
+   }
+  ]
+ },
+ "query_search_family": [
+  "folded-chi2",
+  "reference-bls"
+ ],
+ "schema": "ltd.registry-experiment/v1",
+ "target_false_alarm": 0.1,
+ "version": "v2-registry-dev-v1"
+}

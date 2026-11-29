@@ -14,7 +14,7 @@ from astropy.timeseries import BoxLeastSquares
 from scipy.ndimage import median_filter
 from scipy.optimize import least_squares
 
-from . import __version__, archive, single_transit, timing
+from . import __version__, archive, searchspace, single_transit, timing
 
 BTJD = 2457000
 DURATIONS = np.array([0.045, 0.075, 0.125, 0.185])
@@ -153,16 +153,56 @@ def event_associations(signal, catalogs):
     return matches
 
 
-def periodogram(t, y, dy):
-    model = BoxLeastSquares(t, y, dy)
-    maximum = min(14, np.ptp(t) / 2.3)
+def legacy_grid(t):
+    """The fixed 0.5-14 day grid, kept exactly as it was for replay.
+
+    A report written before `searchspace` existed records no policy, and its
+    published series must still regenerate byte for byte. That is why this
+    function is frozen rather than routed through the new policy.
+    """
+    maximum = min(searchspace.LEGACY_MAXIMUM_DAYS, np.ptp(t) / 2.3)
     if maximum <= 0.5:
         raise ValueError("Insufficient baseline to search periodic transits")
     frequency_span = 1 / 0.5 - 1 / maximum
     # Cap the grid for widely separated sectors. Record the realized resolution.
-    spacing = max(DURATIONS[0] / np.ptp(t) ** 2 * 2, frequency_span / 18000)
-    periods = 1 / np.linspace(1 / 0.5, 1 / maximum, int(np.ceil(frequency_span / spacing)) + 1)
-    return model, model.power(periods, DURATIONS, objective="snr", oversample=5)
+    spacing = max(DURATIONS[0] / np.ptp(t) ** 2 * 2, frequency_span / searchspace.LEGACY_TRIAL_BUDGET)
+    return 1 / np.linspace(1 / 0.5, 1 / maximum, int(np.ceil(frequency_span / spacing)) + 1)
+
+
+def _periodogram(t, y, dy, policy=searchspace.LEGACY_POLICY,
+                 trial_budget=searchspace.LEGACY_TRIAL_BUDGET):
+    """BLS power spectrum plus a description of the interval actually searched."""
+    model = BoxLeastSquares(t, y, dy)
+    if policy == searchspace.LEGACY_POLICY:
+        periods = legacy_grid(t)
+        description = searchspace.describe(t, DURATIONS, policy=searchspace.LEGACY_POLICY)
+        description.update(searched_days=[float(periods.min()), float(periods.max())],
+                           trials=int(len(periods)),
+                           maximum_by_events_days=float(np.ptp(t) / MIN_EVENTS),
+                           events_at_maximum=float(np.ptp(t) / periods.max()))
+    else:
+        periods, description = searchspace.grid(t, DURATIONS, trial_budget=trial_budget, policy=policy)
+        if periods is None or len(periods) < 2:
+            raise ValueError("Insufficient baseline to search periodic transits")
+    return model, model.power(periods, DURATIONS, objective="snr", oversample=5), description
+
+
+def periodogram(t, y, dy):
+    """Backwards-compatible two-value form used by the methodology benchmark."""
+    model, spectrum, _ = _periodogram(t, y, dy)
+    return model, spectrum
+
+
+def period_boundary(spectrum, period, duration, tolerance=0.005):
+    """Where the selected period sits inside the searched range.
+
+    A peak at an edge is not a measurement of the period: the true value may lie
+    outside the range that was searched. This is recorded, not corrected, so a
+    reader can see when a boundary result should be treated as a lower or upper
+    limit rather than a detection.
+    """
+    return searchspace.period_position(spectrum, period, duration, tolerance=tolerance,
+                                       duration_ceiling=float(np.max(DURATIONS)))
 
 
 def significance(t, y, dy, spectrum, signal, draws):
@@ -346,32 +386,21 @@ def diagnostics(t, y, dy, s, sector):
             "astrophysical_false_positive_probability": "not_estimated"}
 
 
-def period_boundary(spectrum, period, duration, tolerance=0.005):
-    """Where the selected period sits inside the searched range.
-
-    A peak at an edge is not a measurement of the period: the true value may lie
-    outside the range that was searched. This is recorded, not corrected, so a
-    reader can see when a boundary result should be treated as a lower or upper
-    limit rather than a detection.
-    """
-    periods = np.asarray(spectrum.period)
-    low, high = float(periods.min()), float(periods.max())
-    at_low = period <= low * (1 + tolerance)
-    at_high = period >= high * (1 - tolerance)
-    return {"searched_days": [low, high], "position": float((period - low) / (high - low)) if high > low else None,
-            "tolerance_fraction": tolerance, "at_boundary": bool(at_low or at_high),
-            "edge": "low" if at_low else "high" if at_high else None,
-            "duration_at_maximum": bool(duration >= float(np.max(DURATIONS)))}
-
-
-def distribution(t, y, dy, labels, draws):
-    model, spectrum = periodogram(t, y, dy)
+def distribution(t, y, dy, labels, draws, policy=searchspace.LEGACY_POLICY,
+                 trial_budget=searchspace.LEGACY_TRIAL_BUDGET):
+    model, spectrum, search = _periodogram(t, y, dy, policy, trial_budget)
     k = int(np.nanargmax(spectrum.power))
     s = {"period_days": float(spectrum.period[k]), "epoch_btjd": float(spectrum.transit_time[k]),
          "duration_days": float(spectrum.duration[k]), "depth": float(spectrum.depth[k]),
          "depth_white_error": float(spectrum.depth_err[k]), "snr": float(spectrum.depth_snr[k])}
     stats = diagnostics(t, y, dy, s, labels)
     stats["period_boundary"] = period_boundary(spectrum, s["period_days"], s["duration_days"])
+    # What the search covered, where the peak sits, and the alternatives that a
+    # single statistic cannot separate from it. Recorded, never acted on here.
+    stats["search"] = searchspace.search_coverage(search, s, spectrum)
+    stats["harmonic_ambiguity"] = searchspace.harmonic_ambiguity(spectrum, s["period_days"])
+    stats["instrumental_period"] = searchspace.instrumental_period(s["period_days"])
+    stats["red_noise"] = searchspace.red_noise(t, y)
     astro_stats = model.compute_stats(s["period_days"], s["duration_days"], s["epoch_btjd"])
     s["frequency_step_per_day"] = float(abs(1 / spectrum.period[0] - 1 / spectrum.period[1]))
     s["epoch_grid_step_days"] = s["duration_days"] / 5
@@ -424,7 +453,8 @@ def classify(signal, stats, hits, *, min_snr=MIN_SNR, min_events=MIN_EVENTS, cov
     return "transit_like_signal"
 
 
-def analyze(task, cache, mode="discovery", draws=0, use_tls=False, pixel_vetting=False, catalog_snapshot=None):
+def analyze(task, cache, mode="discovery", draws=0, use_tls=False, pixel_vetting=False, catalog_snapshot=None,
+            search_policy=None, trial_budget=searchspace.LEGACY_TRIAL_BUDGET):
     tic, program = task["tic"], task["program"]
     products, curves, metadata, raws = [], [], None, []
     single = program == single_transit.VARIANT
@@ -482,7 +512,9 @@ def analyze(task, cache, mode="discovery", draws=0, use_tls=False, pixel_vetting
         settings = {"duration_grid_days": single_transit.DURATIONS.tolist(), "window_coverage": single_transit.COVERAGE,
                     "minimum_score": single_transit.MIN_SCORE, "searched_epochs": stats["eligible_epochs"]}
     else:
-        s, stats, spectrum = distribution(t, y, dy, labels, draws)
+        s, stats, spectrum = distribution(t, y, dy, labels, draws,
+                                          policy=search_policy or searchspace.POLICY_VERSION,
+                                          trial_budget=trial_budget)
         # The residual program has already masked the primary, so re-detrending
         # the untouched photometry would reintroduce it.
         if program != "residual":
@@ -522,6 +554,9 @@ def analyze(task, cache, mode="discovery", draws=0, use_tls=False, pixel_vetting
               "masked_ephemerides": masked, "classification": classification,
               "catalogue_coverage": catalogue_coverage,
               "engine": {"version": ENGINE_VERSION,
+                         "search_policy": (search_policy or searchspace.POLICY_VERSION) if not (single or timed)
+                         else "not_applicable",
+                         "trial_budget": trial_budget if not (single or timed) else None,
                          "scientific_source_sha256": {name: archive.digest(data) for name, data in SOURCE.items()}},
               "settings": {"detrend_days": width, "strict_quality_zero": True, **settings},
               "source_sha256": {name: archive.digest(data) for name, data in SOURCE.items()},

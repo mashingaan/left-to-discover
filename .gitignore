@@ -5,6 +5,9 @@ build/
 dist/
 *.egg-info/
 .ltd/
+# Local method-registry records from an experiment run. The published artifacts
+# are the JSON summaries under docs/research/.
+.registry/
 .env
 playwright-report/
 # Downloaded TESS products. They are rebuilt from the pinned archive URLs.

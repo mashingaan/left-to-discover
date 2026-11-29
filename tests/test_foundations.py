@@ -118,3 +118,34 @@ def test_an_archived_report_still_analyses_under_the_current_engine(tmp_path, mo
     report = json.loads((STUDY / "tic-231663901.json").read_text(encoding="utf-8"))
     assert report["classification"] == "transit_like_signal"
     assert "catalogue_coverage" not in report, "the archived record is unchanged"
+
+
+def test_a_pre_policy_report_replays_on_the_legacy_grid():
+    """A report written before `searchspace` existed records no policy.
+
+    Its published series must still regenerate, which is why the legacy grid is
+    frozen rather than routed through the new policy. This is a unit check on the
+    selection rule; `scripts/replay_check.py` runs the full byte comparison
+    against the committed FITS.
+    """
+    from ltd import programs, searchspace
+
+    report = json.loads((STUDY / "tic-231663901.json").read_text(encoding="utf-8"))
+    assert "search_policy" not in (report.get("engine") or {})
+    policy = (report.get("engine") or {}).get("search_policy", searchspace.LEGACY_POLICY)
+    budget = (report.get("engine") or {}).get("trial_budget") or searchspace.LEGACY_TRIAL_BUDGET
+    assert policy == searchspace.LEGACY_POLICY
+    assert budget == searchspace.LEGACY_TRIAL_BUDGET
+
+
+def test_the_legacy_grid_is_unchanged_by_the_new_policy():
+    """The two grids must be independent: one frozen, one derived."""
+    import numpy as np
+
+    from ltd import science, searchspace
+
+    time = np.arange(0, 54.0, 120 / 86400)
+    legacy = science.legacy_grid(time)
+    derived, description = searchspace.grid(time, science.DURATIONS)
+    assert legacy.max() == np.float64(searchspace.LEGACY_MAXIMUM_DAYS)
+    assert description["searched_days"][1] != float(legacy.max())

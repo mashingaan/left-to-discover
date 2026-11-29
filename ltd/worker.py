@@ -6,7 +6,7 @@ import time
 
 from sqlalchemy import and_, or_, select
 
-from . import ephemeris, methodology, programs, science, timing
+from . import ephemeris, heterogeneous, methodology, programs, science, timing
 from . import store as db
 
 LOG = logging.getLogger(__name__)
@@ -149,6 +149,8 @@ def credit(task, state, outcome):
         return "replication", 2 if outcome in ("catalogued_false_positive", "no_significant_signal", "reproduced_transit_signal") else 0
     if task["queue"] == "false-positive":
         return "false_positive_investigation", 2 if outcome == "catalogued_false_positive" else 0
+    if task["queue"] == "disagreement":
+        return "detector_disagreement_investigation", 0
     if task["variant"] == timing.VARIANT:
         return "transit_timing_measurement", 0
     if outcome == "catalogued_false_positive":
@@ -158,7 +160,8 @@ def credit(task, state, outcome):
     return "initial_detection", 0
 
 
-def finish(store, job, task, reference, files, state, outcome, follow_up=None, periodic_check=None):
+def finish(store, job, task, reference, files, state, outcome, follow_up=None, periodic_check=None,
+           implementation=None, adjudication=None):
     artifact = db.save_object(store.root, db.canonical(reference))
     verified_files = {name: db.save_object(store.root, data) for name, data in files.items()}
     verdict = {"classification": outcome, "report_sha256": artifact, "files": verified_files, "verified_at": db.timestamp()}
@@ -174,6 +177,11 @@ def finish(store, job, task, reference, files, state, outcome, follow_up=None, p
         verdict["follow_up"] = {"source_id": task["assignment"]["reference"], **follow_up}
     if periodic_check:
         verdict["ephemeris_comparison"] = periodic_check
+    if implementation is not None:
+        # The level actually reached is published with the result. A reader must
+        # be able to tell L1 from L2 without reading the worker's source.
+        verdict["implementation_check"] = implementation
+        verdict["verification"] = heterogeneous.summarise(implementation)
     with store.write() as conn:
         updated = conn.execute(db.submissions.update().where(
             db.submissions.c.id == job["id"], db.submissions.c.worker_ticket == job["worker_ticket"],
@@ -196,9 +204,21 @@ def finish(store, job, task, reference, files, state, outcome, follow_up=None, p
                 and any(match["catalog"] == "confirmed" and match["epoch"] is not None and match["duration"]
                         for match in reference["matches"])):
             db.add_task(conn, task["entity_id"], task["program"], "residual", "discovery", task["assignment"], task["priority"])
+        # An informative detector disagreement becomes a research assignment
+        # carrying the hypothesis, the executed test and the measured result.
+        question = heterogeneous.research_task(job["id"], implementation) if implementation else None
+        if state == "published" and question is not None:
+            assignment = {**task["assignment"], "reference": job["id"],
+                          "disagreement": {"status": question["status"],
+                                           "comparison": question["comparison"],
+                                           "hypothesis": question["hypothesis"],
+                                           "analysis": question["analysis"]},
+                          "adjudication": adjudication}
+            db.add_task(conn, task["entity_id"], task["program"], task["variant"],
+                        "disagreement", assignment, task["priority"] + 20)
 
 
-def process_job(store, draws=19, tls=False):
+def process_job(store, draws=19, tls=False, independent=True):
     job = take_job(store)
     if not job:
         return None
@@ -217,13 +237,20 @@ def process_job(store, draws=19, tls=False):
         reference, files = real_run(store, task, draws, tls)
         periodic_check = {}
         state, outcome = compare(submitted, reference, periodic_check=periodic_check)
+        # L2: a separately written detector on the same pinned photons. It is
+        # recorded whatever the verdict, and it never changes the verdict.
+        implementation = heterogeneous.verify(task, reference, store.root / "verifier-cache",
+                                              enabled=independent)
+        adjudication = heterogeneous.adjudicate(task, reference, implementation,
+                                                store.root / "verifier-cache")
         follow_up = None
         if task["queue"] in ("replication", "false-positive") and state == "published":
             with store.engine.connect() as conn:
                 original = db.row(conn, db.submissions, task["assignment"]["reference"])
             original_report = json.loads(db.object_path(store.root, original["verdict"]["report_sha256"]).read_bytes())
             state, outcome, follow_up = compare_follow_up(original_report, original["verdict"]["classification"], reference, outcome)
-        finish(store, job, task, reference, files, state, outcome, follow_up, periodic_check)
+        finish(store, job, task, reference, files, state, outcome, follow_up, periodic_check,
+               implementation, adjudication)
         return job["id"], state, outcome
     except Exception:
         LOG.exception("Verification attempt failed for submission %s", job["id"])
@@ -237,10 +264,10 @@ def process_job(store, draws=19, tls=False):
         return job["id"], "error", "verification_failed" if exhausted else "retry_scheduled"
 
 
-def run(store, once=False, draws=19, tls=False):
+def run(store, once=False, draws=19, tls=False, independent=True):
     store.initialize()
     while True:
-        result = process_job(store, draws=draws, tls=tls)
+        result = process_job(store, draws=draws, tls=tls, independent=independent)
         if result:
             print(*result, flush=True)
         if once:
