@@ -105,6 +105,9 @@ def search(raw, sector, window):
     """One search pass with the shipped detrending window and screening rules."""
     t, y, dy = science.preprocess(raw, window).T
     signal, stats, _ = science.distribution(t, y, dy, sector[: len(t)], draws=0)
+    longer = science.secondary_at_half_period([raw], signal, window)
+    if longer is not None:
+        stats["secondary_at_phase_half"] = longer
     return signal, stats, science.classify(signal, stats, [])
 
 

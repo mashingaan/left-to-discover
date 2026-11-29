@@ -119,3 +119,60 @@ def test_a_secondary_is_detected_in_the_published_short_period_geometry():
     stats, label = screen(secondary_ppm=300.0, period=0.6673, duration=0.189)
     assert sigma(stats) > 6
     assert label == "false_positive_review"
+
+
+def short_period_curve(secondary_ppm=0.0, seed=11, period=0.8, duration=0.145):
+    """A 1000 ppm transit whose orbit is barely longer than the filter window."""
+    rng = np.random.default_rng(seed)
+    times, labels = [], []
+    for index in range(2):
+        start = index * 29.0
+        t = np.arange(start, start + SECTOR_DAYS, 120 / 86400)
+        times.append(t)
+        labels.append(np.full(len(t), index + 1))
+    t = np.concatenate(times)
+    y = 1 + rng.normal(0, 1e-3, t.size)
+    y = y - 1000e-6 * (np.abs(science.phase(t, period, EPOCH)) < duration / 2)
+    if secondary_ppm:
+        eclipse = np.abs(science.phase(t, period, EPOCH + period / 2)) < duration / 2
+        y = y - secondary_ppm * 1e-6 * eclipse
+    raw = np.column_stack((t, y, np.full(t.size, 1e-3), np.zeros(t.size, dtype=int)))
+    return raw, np.concatenate(labels)
+
+
+def test_the_short_window_manufactures_a_secondary():
+    """The defect itself, so a regression cannot pass unnoticed."""
+    raw, labels = short_period_curve()
+    t, y, dy = science.preprocess(raw, 0.65).T
+    signal, stats, _ = science.distribution(t, y, dy, labels[: len(t)], draws=0)
+    assert sigma(stats) > 6
+    assert science.classify(signal, stats, []) == "false_positive_review"
+
+
+def test_the_longer_window_clears_the_manufactured_secondary():
+    raw, labels = short_period_curve()
+    t, y, dy = science.preprocess(raw, 0.65).T
+    signal, stats, _ = science.distribution(t, y, dy, labels[: len(t)], draws=0)
+    longer = science.secondary_at_half_period([raw], signal, 0.65)
+    assert longer is not None
+    stats["secondary_at_phase_half"] = longer
+    assert longer["depth"] / longer["robust_white_error"] < 6
+    assert science.classify(signal, stats, []) == "transit_like_signal"
+
+
+def test_the_longer_window_keeps_a_real_secondary():
+    """A genuine eclipse must survive the recomputation."""
+    raw, labels = short_period_curve(secondary_ppm=3000.0)
+    t, y, dy = science.preprocess(raw, 0.65).T
+    signal, stats, _ = science.distribution(t, y, dy, labels[: len(t)], draws=0)
+    longer = science.secondary_at_half_period([raw], signal, 0.65)
+    assert longer is not None
+    assert longer["depth"] / longer["robust_white_error"] > 6
+
+
+def test_a_long_period_signal_keeps_the_search_window():
+    """The recomputation must not fire when the filter is already well below the orbit."""
+    assert science.secondary_window(7.0, 0.65) == 0.65
+    assert science.secondary_window(3.18, 0.9) == 0.9
+    assert science.secondary_window(0.8, 0.65) == 1.6
+    assert science.secondary_window(1.96, 0.9) == 0.9
