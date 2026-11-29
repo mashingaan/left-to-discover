@@ -30,6 +30,10 @@ services:
       <<: *runtime
       LTD_ADMIN_TOKEN: ${LTD_ADMIN_TOKEN:-}
       LTD_SPONSORSHIP_CONFIG: /run/ltd/sponsorship.json
+      LTD_GITHUB_CLIENT_ID: ${LTD_GITHUB_CLIENT_ID:-}
+      LTD_GITHUB_CLIENT_SECRET: ${LTD_GITHUB_CLIENT_SECRET:-}
+      LTD_GITHUB_REDIRECT_URL: ${LTD_GITHUB_REDIRECT_URL:-}
+      LTD_PILOT_IDENTITIES: ${LTD_PILOT_IDENTITIES:-}
     ports:
       - "127.0.0.1:8000:8000"
     volumes:

@@ -24,7 +24,7 @@ ltd = "ltd.cli:main"
 
 [tool.setuptools.package-data]
 ltd = ["templates/*.html", "templates/*.txt", "static/*", "data/control-study/*.json",
-       "data/control-study/analysis-source.zip", "data/sponsorship.json"]
+       "data/control-study/analysis-source.zip", "data/sponsorship.json", "data/pilot-identities.json"]
 
 [tool.setuptools.packages.find]
 include = ["ltd"]
@@ -33,7 +33,8 @@ namespaces = false
 [tool.setuptools.data-files]
 "share/left-to-discover" = ["pyproject.toml", "README.md", "LICENSE", "Dockerfile", "compose.yaml"]
 "share/left-to-discover/docs" = ["docs/methodology.md", "docs/protocol.md", "docs/pilot.md",
-                                 "docs/control-study.md", "docs/sponsorship.md"]
+                                 "docs/control-study.md", "docs/sponsorship.md", "docs/identity.md",
+                                 "docs/scoring.md"]
 "share/left-to-discover/scripts" = ["scripts/control_study.py"]
 
 [tool.pytest.ini_options]

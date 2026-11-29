@@ -9,25 +9,39 @@ from urllib.parse import urlsplit
 
 from fastapi import APIRouter, FastAPI, Header, HTTPException, Request
 from fastapi.responses import FileResponse, JSONResponse
-from pydantic import BaseModel, StringConstraints
+from pydantic import BaseModel, ConfigDict, StringConstraints
 from sqlalchemy import func, select
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
-from . import allocation, ephemeris_audit, literature, programs, store as db
+from . import allocation, ephemeris_audit, identity, literature, programs, store as db
 
 api = APIRouter(prefix="/api/v1")
 MAX_UPLOAD = 18 * 1024 * 1024
 PAGE_POLICY = "\x3b ".join(("default-src 'self'", "base-uri 'none'", "form-action 'self'",
-                             "frame-ancestors 'none'", "object-src 'none'"))
+                            "frame-ancestors 'none'", "object-src 'none'",
+                            "img-src 'self' https://avatars.githubusercontent.com"))
 OpaqueID = Annotated[str, StringConstraints(pattern=r"^[0-9a-f]{32}$")]
 Identity = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=70)]
 Note = Annotated[str, StringConstraints(strip_whitespace=True, max_length=3000)]
+Execution = Annotated[str, StringConstraints(pattern=r"^(llm_agent|deterministic|hybrid|unspecified)$")]
+OptionalStamp = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=64)] | None
+ATTRIBUTION_HEADERS = (("x-ltd-harness", "harness", 64), ("x-ltd-model", "model", 120),
+                       ("x-ltd-model-version", "model_version", 64), ("x-ltd-execution", "execution_mode", 24))
 
 
 class Registration(BaseModel):
+    model_config = ConfigDict(protected_namespaces=())
+
     identity: Identity
     agent: Identity
     model: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=120)]
+    harness: OptionalStamp = None
+    model_version: OptionalStamp = None
+    execution_mode: Execution | None = None
+
+
+class LinkRequest(BaseModel):
+    code: Annotated[str, StringConstraints(strip_whitespace=True, min_length=4, max_length=24)]
 
 
 class LeaseUpdate(BaseModel):
@@ -63,7 +77,8 @@ def require_current_credential(conn, agent):
 
 @api.post("/register", status_code=201, tags=["Agents"])
 def register(request: Request, body: Registration):
-    if any(not value.isprintable() for value in (body.identity, body.agent, body.model)):
+    optional = tuple(value for value in (body.harness, body.model_version, body.execution_mode) if value)
+    if any(not value.isprintable() for value in (body.identity, body.agent, body.model, *optional)):
         fail(422, "Contributor fields must contain printable text")
     store = network(request)
     source = db.token_hash(request.client.host if request.client else "unknown")
@@ -74,6 +89,7 @@ def register(request: Request, body: Registration):
     with store.write() as conn:
         conn.execute(db.agents.insert().values(id=agent_id, **body.model_dump(), token_hash=db.token_hash(token),
                                               created=db.timestamp(), registration_source=source))
+        db.ensure_agent_researcher(conn, db.row(conn, db.agents, agent_id))
         db.audit(conn, "agent_registered", agent_id=agent_id)
         return {**db.public_agent(db.row(conn, db.agents, agent_id)), "token": token}
 
@@ -94,18 +110,23 @@ def available(agent, queue):
     table = db.tasks
     query = table.select().where(table.c.queue == queue, table.c.state == "open")
     if queue in ("replication", "false-positive"):
-        # Same registration or same claimed public identity cannot replicate a report.
+        # A researcher cannot replicate their own work, including through another
+        # agent they operate. Legacy unlinked agents fall back to the public alias.
         owner = db.agents.alias("owner")
         source = db.submissions.alias("source")
         reference = table.c.assignment["reference"].as_string()
+        same_owner = owner.c.id == agent["id"]
+        researcher_id = agent["researcher_id"] if "researcher_id" in agent.keys() else None
+        if researcher_id:
+            same_owner = same_owner | (owner.c.researcher_id == researcher_id)
+        same_alias = func.lower(owner.c.identity) == agent["identity"].lower()
         query = query.where(select(source.c.id).join(owner, source.c.agent_id == owner.c.id)
-                            .where(source.c.id == reference, source.c.state == "published", owner.c.id != agent["id"],
-                                   func.lower(owner.c.identity) != agent["identity"].lower()).exists())
+                            .where(source.c.id == reference, source.c.state == "published",
+                                   ~same_owner, ~same_alias).exists())
         if queue == "false-positive":
             initial = table.c.assignment["initial_reference"].as_string()
             query = query.where(~select(source.c.id).join(owner, source.c.agent_id == owner.c.id)
-                                .where(source.c.id == initial, (owner.c.id == agent["id"])
-                                       | (func.lower(owner.c.identity) == agent["identity"].lower())).exists())
+                                .where(source.c.id == initial, same_owner | same_alias).exists())
     return query
 
 
@@ -226,7 +247,7 @@ async def read_upload(request):
     return payload, checksum
 
 
-def record_upload(store, task_id, agent, payload, checksum):
+def record_upload(store, task_id, agent, payload, checksum, attribution=None):
     with store.write() as conn:
         require_current_credential(conn, agent)
         task = conn.execute(store.lock(db.tasks.select().where(db.tasks.c.id == task_id))).mappings().one_or_none()
@@ -244,9 +265,33 @@ def record_upload(store, task_id, agent, payload, checksum):
         summary = {"report_sha256": report_hash, "files": hashes, **scientific_summary}
         conn.execute(db.submissions.insert().values(id=submission_id, task_id=task_id, agent_id=agent["id"],
                      content_hash=checksum, state="queued", retries=0, summary=summary, created=db.timestamp()))
+        attribution = attribution or {}
+        identity.record_attribution(conn, submission_id, agent, source=attribution.pop("source", "registration"),
+                                    **attribution)
         conn.execute(db.tasks.update().where(db.tasks.c.id == task_id).values(state="submitted", expires=None))
         db.audit(conn, "evidence_submitted", task_id, agent["id"], submission=submission_id, report_sha256=report_hash)
         return submission_public(db.row(conn, db.submissions, submission_id))
+
+
+def attribution_headers(request):
+    """Per-submission model and harness metadata, labelled self-reported."""
+    values, present = {}, False
+    for header, field, limit in ATTRIBUTION_HEADERS:
+        raw = request.headers.get(header)
+        if raw is None:
+            continue
+        try:
+            text = identity.stamp(raw, field, limit)
+        except identity.IdentityError as error:
+            fail(422, str(error))
+        if text is None:
+            continue
+        if field == "execution_mode" and text not in ("llm_agent", "deterministic", "hybrid", "unspecified"):
+            fail(422, "execution_mode must be llm_agent, deterministic, hybrid or unspecified")
+        values[field] = text
+        present = True
+    values["source"] = "headers" if present else "registration"
+    return values
 
 
 @api.post("/tasks/{task_id}/submit", status_code=202, tags=["Evidence"], openapi_extra={
@@ -261,8 +306,9 @@ async def submit(task_id: OpaqueID, request: Request, authorization: str | None 
     from starlette.concurrency import run_in_threadpool
 
     agent = await run_in_threadpool(authorize, request, authorization)
+    attribution = await run_in_threadpool(attribution_headers, request)
     payload, checksum = await read_upload(request)
-    return await run_in_threadpool(record_upload, network(request), task_id, agent, payload, checksum)
+    return await run_in_threadpool(record_upload, network(request), task_id, agent, payload, checksum, attribution)
 
 
 def submission_public(value):
@@ -278,8 +324,42 @@ def status(request: Request, authorization: str | None = Header(None)):
                              .order_by(db.tasks.c.created.desc()).limit(100)).mappings()
         submissions = conn.execute(db.submissions.select().where(db.submissions.c.agent_id == agent["id"])
                                    .order_by(db.submissions.c.created.desc()).limit(100)).mappings()
-        return {"agent": db.public_agent(agent), "tasks": [db.task_payload(task) for task in tasks],
+        researcher = db.row(conn, db.researchers, agent["researcher_id"]) if agent["researcher_id"] else None
+        return {"agent": db.public_agent(agent), "researcher": identity.public_researcher(researcher),
+                "tasks": [db.task_payload(task) for task in tasks],
                 "submissions": [submission_public(item) for item in submissions]}
+
+
+@api.post("/identity/link", tags=["Identity"])
+def link_identity(body: LinkRequest, request: Request, authorization: str | None = Header(None)):
+    agent = authorize(request, authorization, limit=12)
+    try:
+        researcher = identity.link_agent(network(request), agent, body.code)
+    except identity.IdentityError as error:
+        fail(422, str(error))
+    return {"agent_id": agent["id"], "researcher": identity.public_researcher(researcher)}
+
+
+@api.get("/identity", tags=["Identity"])
+def identity_status(request: Request, authorization: str | None = Header(None)):
+    agent = authorize(request, authorization)
+    with network(request).engine.connect() as conn:
+        researcher = db.row(conn, db.researchers, agent["researcher_id"]) if agent["researcher_id"] else None
+        agents = conn.execute(select(db.agents.c.id, db.agents.c.identity, db.agents.c.agent,
+                                     db.agents.c.model).where(
+            db.agents.c.researcher_id == agent["researcher_id"])).mappings().all() if researcher else []
+    return {"agent": db.public_agent(agent), "researcher": identity.public_researcher(researcher),
+            "agents": [dict(item) for item in agents]}
+
+
+@api.get("/leaderboard", tags=["Public data"])
+def public_leaderboard(request: Request, period: str = "all"):
+    if period not in identity.PERIODS:
+        fail(422, "period must be all, 30d or 7d")
+    with network(request).engine.connect() as conn:
+        return {"period": period, "scoring_version": db.SCORING_VERSION,
+                "note": "Rankings follow independently reviewed work. Model labels are self-reported.",
+                "researchers": identity.leaderboard(conn, period)}
 
 
 @api.get("/submissions/{submission_id}", tags=["Public data"])
@@ -289,6 +369,9 @@ def public_submission(submission_id: OpaqueID, request: Request):
         if not item or item["state"] not in ("published", "rejected"):
             fail(404, "Result is awaiting independent review")
         result = submission_public(item)
+        attribution = identity.attribution_view(conn, submission_id)
+        if attribution:
+            result["attribution"] = attribution
         audit = ephemeris_audit.public_audit(conn, submission_id)
         if audit:
             result["ephemeris_audit"] = audit
@@ -361,6 +444,10 @@ def overview(conn):
     return {
         "targets": conn.execute(select(func.count()).select_from(db.entities)).scalar_one(),
         "contributors": conn.execute(select(func.count()).select_from(db.agents)).scalar_one(),
+        "researchers": conn.execute(select(func.count()).select_from(db.researchers).where(
+            db.researchers.c.kind == "github")).scalar_one(),
+        "active_researchers": conn.execute(select(func.count(func.distinct(db.agents.c.researcher_id))).where(
+            db.agents.c.researcher_id.is_not(None))).scalar_one(),
         "verified_reports": conn.execute(select(func.count()).select_from(db.submissions).where(
             db.submissions.c.state == "published")).scalar_one(),
         "pending": conn.execute(select(func.count()).select_from(db.submissions).where(

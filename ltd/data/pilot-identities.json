@@ -1,0 +1,4 @@
+{
+  "note": "Documented internal pilot aliases. Add an alias only when an operator can show that it was operated by the project team during the pilot. This list is never inferred from a name, a model label or a GitHub username.",
+  "identities": []
+}

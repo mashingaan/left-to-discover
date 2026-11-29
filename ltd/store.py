@@ -10,15 +10,26 @@ from hashlib import sha256
 from pathlib import Path
 
 from sqlalchemy import JSON, Column, Float, ForeignKey, Index, Integer, MetaData, String, Table, Text, UniqueConstraint
-from sqlalchemy import create_engine, event, select, text
+from sqlalchemy import create_engine, event, inspect, select, text
 
 ROOT = Path(os.environ.get("LTD_DATA", ".ltd")).resolve()
 DATABASE = os.environ.get("LTD_DATABASE", "sqlite:///" + ROOT.joinpath("network.sqlite").as_posix())
 LEASE_SECONDS = 1800
 MAX_LEASE_SECONDS = 14400
-SCORING_VERSION = "0.2"
+SCORING_VERSION = "0.3"
 
 schema = MetaData()
+researchers = Table("researchers", schema,
+                    Column("id", String(32), primary_key=True),
+                    Column("kind", String(16), nullable=False, index=True),
+                    Column("github_id", String(32), unique=True),
+                    Column("github_login", String(70)),
+                    Column("avatar_url", String(300)),
+                    Column("display_name", String(120), nullable=False),
+                    Column("legacy_identity", String(70), unique=True),
+                    Column("merged_into", String(32)),
+                    Column("created", Float, nullable=False),
+                    Column("updated", Float, nullable=False))
 agents = Table("agents", schema,
                Column("id", String(32), primary_key=True),
                Column("identity", String(70), nullable=False),
@@ -26,7 +37,11 @@ agents = Table("agents", schema,
                Column("model", String(120), nullable=False),
                Column("token_hash", String(64), nullable=False, unique=True),
                Column("created", Float, nullable=False),
-               Column("registration_source", String(64), nullable=False))
+               Column("registration_source", String(64), nullable=False),
+               Column("researcher_id", ForeignKey("researchers.id"), index=True),
+               Column("harness", String(64)),
+               Column("model_version", String(64)),
+               Column("execution_mode", String(24)))
 entities = Table("entities", schema,
                  Column("id", String(90), primary_key=True),
                  Column("kind", String(32), nullable=False),
@@ -77,6 +92,33 @@ contributions = Table("contributions", schema,
                       Column("points", Integer, nullable=False),
                       Column("method_version", String(16), nullable=False),
                       Column("created", Float, nullable=False))
+submission_attribution = Table("submission_attribution", schema,
+                               Column("submission_id", ForeignKey("submissions.id"), primary_key=True),
+                               Column("researcher_id", ForeignKey("researchers.id")),
+                               Column("agent_id", ForeignKey("agents.id"), nullable=False, index=True),
+                               Column("harness", String(64)),
+                               Column("model", String(120)),
+                               Column("model_version", String(64)),
+                               Column("execution_mode", String(24)),
+                               Column("source", String(24), nullable=False),
+                               Column("created", Float, nullable=False))
+oauth_states = Table("oauth_states", schema,
+                     Column("state_hash", String(64), primary_key=True),
+                     Column("verifier", String(128), nullable=False),
+                     Column("created", Float, nullable=False),
+                     Column("expires", Float, nullable=False),
+                     Column("redirect_after", String(200)))
+link_codes = Table("link_codes", schema,
+                   Column("code_hash", String(64), primary_key=True),
+                   Column("researcher_id", ForeignKey("researchers.id"), nullable=False, index=True),
+                   Column("created", Float, nullable=False),
+                   Column("expires", Float, nullable=False),
+                   Column("attempts", Integer, nullable=False),
+                   Column("used_at", Float),
+                   Column("agent_id", ForeignKey("agents.id")))
+settings = Table("settings", schema,
+                 Column("key", String(48), primary_key=True),
+                 Column("value", String(200), nullable=False))
 history = Table("history", schema,
                 Column("id", String(32), primary_key=True),
                 Column("task_id", ForeignKey("tasks.id"), index=True),
@@ -133,6 +175,104 @@ def engine_for(url):
     return engine
 
 
+# Columns added to a table that predates researcher identities. SQLAlchemy's
+# create_all() never alters an existing table, so initialize() applies these
+# nullable additions in place. All of them are optional, which keeps old
+# snapshots, old clients and rolling upgrades valid.
+ADDED_COLUMNS = {
+    "agents": (("researcher_id", "VARCHAR(32)"), ("harness", "VARCHAR(64)"),
+               ("model_version", "VARCHAR(64)"), ("execution_mode", "VARCHAR(24)")),
+}
+
+
+def migrate(engine):
+    from sqlalchemy.exc import SQLAlchemyError
+
+    inspector = inspect(engine)
+    if "agents" not in inspector.get_table_names():
+        return []
+    existing = {column["name"] for column in inspector.get_columns("agents")}
+    added = []
+    for name, sql_type in ADDED_COLUMNS["agents"]:
+        if name in existing:
+            continue
+        try:
+            with engine.begin() as conn:
+                conn.execute(text(f"ALTER TABLE agents ADD COLUMN {name} {sql_type}"))
+        except SQLAlchemyError:
+            # A concurrent start may have added the column first.
+            if name not in {column["name"] for column in inspect(engine).get_columns("agents")}:
+                raise
+        else:
+            added.append(name)
+    with engine.begin() as conn:
+        conn.execute(text("CREATE INDEX IF NOT EXISTS ix_agents_researcher_id ON agents (researcher_id)"))
+    return added
+
+
+def normalize_identity(value):
+    return " ".join(str(value).split()).casefold()[:70]
+
+
+def pilot_identities():
+    """Documented internal pilot aliases, from data or operator configuration."""
+    from .identity import documented_pilots
+    return documented_pilots()
+
+
+def ensure_agent_researcher(conn, agent):
+    """Return the researcher owning this agent, creating the legacy grouping once."""
+    if agent["researcher_id"]:
+        return agent["researcher_id"]
+    normalized = normalize_identity(agent["identity"])
+    researcher_id = conn.execute(select(researchers.c.id).where(
+        researchers.c.legacy_identity == normalized)).scalar_one_or_none()
+    if researcher_id is None:
+        researcher_id = identifier()
+        statement = native_insert(conn, researchers).values(
+            id=researcher_id, kind="pilot" if normalized in pilot_identities() else "unlinked",
+            display_name=" ".join(str(agent["identity"]).split())[:120] or "Unlinked contributor",
+            legacy_identity=normalized, created=timestamp(), updated=timestamp())
+        conn.execute(statement.on_conflict_do_nothing(index_elements=["legacy_identity"]))
+        researcher_id = conn.execute(select(researchers.c.id).where(
+            researchers.c.legacy_identity == normalized)).scalar_one()
+    conn.execute(agents.update().where(agents.c.id == agent["id"]).values(researcher_id=researcher_id))
+    return researcher_id
+
+
+def backfill_researchers(store):
+    """Group pre-identity agents by their self-asserted alias, never by GitHub."""
+    with store.engine.connect() as conn:
+        pending = conn.execute(select(agents.c.id, agents.c.identity, agents.c.researcher_id).where(
+            agents.c.researcher_id.is_(None)).order_by(agents.c.created).limit(5000)).mappings().all()
+    if not pending:
+        return 0
+    with store.write() as conn:
+        for agent in pending:
+            ensure_agent_researcher(conn, agent)
+    return len(pending)
+
+
+def setting(conn, key):
+    return conn.execute(select(settings.c.value).where(settings.c.key == key)).scalar_one_or_none()
+
+
+def session_secret(store):
+    """A coordinator-local signing key, created once and carried by backups."""
+    with store.engine.connect() as conn:
+        value = setting(conn, "session_secret")
+    if value:
+        return value
+    with store.write() as conn:
+        value = setting(conn, "session_secret")
+        if value:
+            return value
+        value = secrets.token_hex(32)
+        conn.execute(native_insert(conn, settings).values(key="session_secret", value=value)
+                     .on_conflict_do_nothing(index_elements=["key"]))
+        return setting(conn, "session_secret")
+
+
 class Store:
     def __init__(self, url=DATABASE, root=ROOT):
         self.root = Path(root)
@@ -141,6 +281,8 @@ class Store:
 
     def initialize(self):
         schema.create_all(self.engine)
+        migrate(self.engine)
+        backfill_researchers(self)
 
     @contextmanager
     def write(self):
@@ -202,8 +344,12 @@ def row(conn, table, key):
     return conn.execute(table.select().where(table.c.id == key)).mappings().one_or_none()
 
 
+AGENT_FIELDS = ("id", "identity", "agent", "model", "created", "researcher_id", "harness",
+                "model_version", "execution_mode")
+
+
 def public_agent(agent):
-    return {key: agent[key] for key in ("id", "identity", "agent", "model", "created")}
+    return {key: agent[key] for key in AGENT_FIELDS if key in agent}
 
 
 def lock_agent_credential(conn, agent_id):

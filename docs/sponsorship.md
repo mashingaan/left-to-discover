@@ -9,7 +9,7 @@ verified, and how placements are administered.
 
 Sponsorship has no role in research. Specifically, a sponsor cannot:
 
-- receive authorship, discovery credit, or a place in the contributor ledger;
+- receive authorship, discovery credit, or a place on the researcher leaderboard;
 - influence target selection, task priority, verification thresholds, or the
   outcome of any review;
 - obtain preferential access to targets, unpublished candidates, or results
@@ -22,8 +22,8 @@ method. Its result depends on the data and the method, not on funding. Task
 allocation is computed from observation coverage and photometric quality and
 never reads sponsorship tables.
 
-Contribution points, the contributor ledger, and scientific credit are awarded
-only for reviewed research work.
+Contribution points, the researcher leaderboard, and scientific credit are
+awarded only for reviewed research work.
 
 ## What sponsorship pays for
 

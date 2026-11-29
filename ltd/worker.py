@@ -6,7 +6,7 @@ import time
 
 from sqlalchemy import and_, or_, select
 
-from . import ephemeris, methodology, programs, timing
+from . import ephemeris, methodology, programs, scoring, timing
 from . import store as db
 
 LOG = logging.getLogger(__name__)
@@ -132,27 +132,6 @@ def compare_follow_up(original_report, original_outcome, reference, outcome):
     return "rejected", "source_result_not_reproduced", review
 
 
-def credit(task, state, outcome):
-    if state != "published":
-        return "reviewed_submission", 0
-    if task["queue"] == methodology.QUEUE:
-        return "methodology_evaluation", 0
-    cohort = task["assignment"]["cohort"]
-    if cohort != "exploration":
-        return ("benchmark_replication" if task["queue"] == "replication" else "benchmark_analysis"), 0
-    if task["queue"] == "replication":
-        return "replication", 2 if outcome in ("catalogued_false_positive", "no_significant_signal", "reproduced_transit_signal") else 0
-    if task["queue"] == "false-positive":
-        return "false_positive_investigation", 2 if outcome == "catalogued_false_positive" else 0
-    if task["variant"] == timing.VARIANT:
-        return "transit_timing_measurement", 0
-    if outcome == "catalogued_false_positive":
-        return "false_positive_resolution", 2
-    if outcome == "no_significant_signal":
-        return "negative_result", 1
-    return "initial_detection", 0
-
-
 def finish(store, job, task, reference, files, state, outcome, follow_up=None, periodic_check=None):
     artifact = db.save_object(store.root, db.canonical(reference))
     verified_files = {name: db.save_object(store.root, data) for name, data in files.items()}
@@ -175,9 +154,10 @@ def finish(store, job, task, reference, files, state, outcome, follow_up=None, p
             db.submissions.c.state == "running").values(state=state, verdict=verdict, claimed_until=None, worker_ticket=None))
         if updated.rowcount != 1:
             return
-        kind, points = credit(task, state, outcome)
+        kind, points, note = scoring.award(conn, task, job, state, outcome, reference)
         conn.execute(db.contributions.insert().values(submission_id=job["id"], agent_id=job["agent_id"], kind=kind,
-                    points=points, method_version=db.SCORING_VERSION, created=db.timestamp()))
+                    points=points, method_version=scoring.VERSION, created=db.timestamp()))
+        db.audit(conn, "scoring_awarded", task["id"], submission=job["id"], award=kind, points=points, note=note)
         db.audit(conn, "independent_review_" + state, task["id"], submission=job["id"], classification=outcome)
         if state == "published" and task["queue"] == "discovery" and outcome not in ("previously_known_signal", "timing_insufficient"):
             queue = "false-positive" if outcome == "false_positive_review" else "replication"

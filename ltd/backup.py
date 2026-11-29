@@ -14,7 +14,6 @@ from . import store as db
 FORMAT = "left-to-discover-backup-v1"
 CHUNK = 512 * 1024
 TABLE_ROWS = 250
-SPONSOR_TABLES = {db.sponsors.name, db.sponsor_payments.name}
 
 
 def table_entry(table):
@@ -108,8 +107,12 @@ def read_tables(conn, archive, manifest):
         with archive.open(table_entry(table)) as source:
             for line in source:
                 row = json.loads(line)
-                if not isinstance(row, dict) or set(row) != set(table.c.keys()):
+                keys = set(table.c.keys())
+                # Snapshots from an earlier release may predate optional columns.
+                if not isinstance(row, dict) or not set(row) <= keys:
                     raise ValueError(f"Invalid {table.name} record in backup")
+                for name in keys - set(row):
+                    row[name] = None
                 sha.update(line)
                 checksums.update(references(table, row))
                 if table is db.literature_reviews and row["supersedes"] is not None:
@@ -163,7 +166,11 @@ def restore(store, source):
                 raise ValueError("Unsupported backup format")
             tables = manifest.get("tables")
             current = set(db.schema.tables)
-            if not isinstance(tables, dict) or set(tables) not in (current, current - SPONSOR_TABLES):
+            # Older snapshots predate researcher identity tables. They restore
+            # with those tables empty, preserving every historical record.
+            required = {"agents", "entities", "tasks", "submissions", "contributions", "history",
+                        "literature_reviews", "rate_limits"}
+            if (not isinstance(tables, dict) or not set(tables) <= current or not required <= set(tables)):
                 raise ValueError("Backup tables do not match this release")
             members = {"manifest.json", *(table_entry(db.schema.tables[name]) for name in tables)}
             if not members <= names:
@@ -185,4 +192,5 @@ def restore(store, source):
                     restore_object(store.root, archive, checksum)
     except BadZipFile as error:
         raise ValueError("Backup ZIP integrity check failed") from error
+    db.backfill_researchers(store)
     return {"restored": str(source.absolute()), **manifest}

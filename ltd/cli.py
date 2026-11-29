@@ -9,10 +9,11 @@ from pathlib import Path
 
 import requests
 
-from .client import Client
+from .client import Client, CoordinatorError
 
 SEARCH_VARIANTS = ("periodic", "residual", "single-transit", "transit-timing")
 DISCOVERY_QUEUES = ("discovery", "replication", "false-positive")
+EXECUTION_MODES = ("llm_agent", "deterministic", "hybrid", "unspecified")
 
 
 def command_parser():
@@ -24,6 +25,14 @@ def command_parser():
     register = commands.add_parser("register")
     for field in ("identity", "agent", "model"):
         register.add_argument("--" + field, required=True)
+    register.add_argument("--harness", help="Agent harness, for example 'Codex CLI' or 'T3 Code'.")
+    register.add_argument("--model-version", help="Model version, when the operator knows it.")
+    register.add_argument("--execution", choices=EXECUTION_MODES,
+                          help="llm_agent, deterministic, hybrid or unspecified.")
+    register.add_argument("--link-code", help="Attach the new agent to a signed-in researcher.")
+    link = commands.add_parser("link", help="Link this agent to a researcher with a one-time code.")
+    link.add_argument("--code", required=True)
+    commands.add_parser("profile", help="Show the researcher linked to this agent and its sibling agents.")
     next_task = commands.add_parser("next")
     next_task.add_argument("--queue", choices=(*DISCOVERY_QUEUES, "methodology"), default="discovery")
     next_task.add_argument("--variant", choices=SEARCH_VARIANTS)
@@ -34,6 +43,10 @@ def command_parser():
     selection.add_argument("--task-id", help="Resume a specific assignment or recover its submission receipt.")
     selection.add_argument("--queue", choices=DISCOVERY_QUEUES)
     contribute.add_argument("--variant", choices=SEARCH_VARIANTS)
+    for name in ("model", "model-version", "harness"):
+        contribute.add_argument("--" + name, help="Attribution recorded with this submission.")
+    contribute.add_argument("--execution", choices=EXECUTION_MODES,
+                            help="llm_agent, deterministic, hybrid or unspecified.")
     for name in ("claim", "heartbeat", "release", "analyze", "submit"):
         task = commands.add_parser(name)
         task.add_argument("task_id")
@@ -49,6 +62,9 @@ def command_parser():
                               help="Suggest a related DOI for review. Repeat up to five times.")
         if name == "submit":
             task.add_argument("evidence", type=Path)
+            for optional in ("model", "model-version", "harness"):
+                task.add_argument("--" + optional, help="Attribution recorded with this submission.")
+            task.add_argument("--execution", choices=EXECUTION_MODES)
     commands.add_parser("status")
     reproduce = commands.add_parser("reproduce", help="Recompute and hash-check the evidence series or benchmark CSV.")
     reproduce.add_argument("report", type=Path)
@@ -81,6 +97,9 @@ def command_parser():
     reset = commands.add_parser("reset-agent", help="Operator only. Revoke an agent credential and release its leases.")
     reset.add_argument("agent_id")
     reset.add_argument("--reissue-to", type=Path, help="Write a replacement credential to a new private file.")
+    pilot = commands.add_parser("mark-pilot", help="Operator only. Document an internal pilot contributor alias.")
+    pilot.add_argument("agent_id")
+    pilot.add_argument("--note", default="", help="Why this account is an internal pilot.")
     serve = commands.add_parser("serve", help="Operator only. Start the website and API.")
     serve.add_argument("--host", default="127.0.0.1")
     serve.add_argument("--port", type=int, default=8000)
@@ -170,6 +189,18 @@ def operating(args):
         except SQLAlchemyError as error:
             raise ValueError(f"Database {args.command} failed ({type(error).__name__})") from None
     network.initialize()
+    if args.command == "mark-pilot":
+        if not re.fullmatch(r"[a-f0-9]{32}", args.agent_id):
+            raise ValueError("Invalid contributor identifier")
+        with network.write() as conn:
+            agent = store.row(conn, store.agents, args.agent_id)
+            if agent is None:
+                raise ValueError("Unknown contributor")
+            researcher_id = store.ensure_agent_researcher(conn, agent)
+            conn.execute(store.researchers.update().where(store.researchers.c.id == researcher_id).values(
+                kind="pilot", updated=store.timestamp()))
+            store.audit(conn, "researcher_marked_pilot", agent_id=agent["id"], note=args.note[:300])
+        return {"researcher_id": researcher_id, "kind": "pilot"}
     if args.command in ("verify-sponsorship", "expire-sponsors"):
         from . import sponsorship, sponsors
         config = sponsorship.load()
@@ -217,11 +248,25 @@ def agent_action(args):
     if name == "register":
         if credentials.exists():
             raise ValueError("This profile already has credentials. Use --config for another identity.")
-        item = client.at("POST", "/register", dict(identity=args.identity, agent=args.agent, model=args.model))
-        put_private(credentials, {"token": item.pop("token")}, exclusive=True)
+        body = dict(identity=args.identity, agent=args.agent, model=args.model)
+        for field, value in (("harness", args.harness), ("model_version", args.model_version),
+                             ("execution_mode", args.execution)):
+            if value:
+                body[field] = value
+        item = client.at("POST", "/register", body)
+        issued = item.pop("token")
+        put_private(credentials, {"token": issued}, exclusive=True)
+        if args.link_code:
+            try:
+                item["researcher"] = Client(args.url, issued).at(
+                    "POST", "/identity/link", {"code": args.link_code})["researcher"]
+            except CoordinatorError as error:
+                item["link_error"] = str(error)
         return item
-    if name == "status":
-        return client.at("GET", "/status")
+    if name == "link":
+        return client.at("POST", "/identity/link", {"code": args.code})
+    if name in ("status", "profile"):
+        return client.at("GET", "/status" if name == "status" else "/identity")
     if name == "contribute":
         from .contributor import contribute
         if not token:
@@ -231,7 +276,10 @@ def agent_action(args):
         if args.task_id and args.variant:
             raise ValueError("--variant selects work from a queue")
         profile = root / "runs" / sha256(token.encode("utf-8")).hexdigest()[:20]
-        return contribute(client, profile, root / "fits", args.task_id, args.queue or "discovery", args.variant)
+        attribution = {"model": args.model, "model_version": args.model_version,
+                       "harness": args.harness, "execution_mode": args.execution}
+        return contribute(client, profile, root / "fits", args.task_id, args.queue or "discovery", args.variant,
+                          attribution)
     if name in ("next", "verify"):
         selected = args.queue if name == "next" else "replication"
         params = {"queue": selected}
@@ -255,8 +303,10 @@ def agent_action(args):
         task = json.loads(task_file.read_text(encoding="utf-8"))
         return analyze(task, root / "fits", args.output, method=args.method, draws=args.draws,
                        tls=args.tls, pixels=args.pixels, citations=args.citation)
-    from .contributor import evidence_body
-    return client.at("POST", path + "/submit", evidence_body(args.evidence))
+    from .contributor import attribution_headers, evidence_body
+    attribution = {"model": args.model, "model_version": args.model_version,
+                   "harness": args.harness, "execution_mode": args.execution}
+    return client.at("POST", path + "/submit", evidence_body(args.evidence), headers=attribution_headers(attribution))
 
 
 def main():
@@ -273,7 +323,7 @@ def main():
             result = {"tic": report["tic"], "matched_sha256": {name: report["artifact_hashes"][name] for name in files}}
         elif args.command in ("import", "worker", "retry-verification", "queue-method", "review-literature",
                               "audit-ephemeris", "backup", "restore", "reset-agent", "serve", "sandbox",
-                              "sandbox-submission"):
+                              "sandbox-submission", "mark-pilot"):
             result = operating(args)
         else:
             result = agent_action(args)

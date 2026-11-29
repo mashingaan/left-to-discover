@@ -1,6 +1,7 @@
 """Server-rendered observatory pages and public scientific evidence."""
 
 import csv
+import hashlib
 import io
 import json
 import re
@@ -12,6 +13,7 @@ from pathlib import Path
 from statistics import median
 from urllib.parse import quote
 
+import requests
 from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import FileResponse, HTMLResponse, PlainTextResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
@@ -19,7 +21,7 @@ from jinja2 import Environment, FileSystemLoader, select_autoescape
 from markupsafe import Markup
 from sqlalchemy import func, select
 
-from . import allocation, ephemeris_audit, literature, methodology, qr, sponsorship, sponsors, store as db
+from . import allocation, ephemeris_audit, identity, literature, methodology, qr, sponsorship, sponsors, store as db
 from .api import follow_up_records, overview
 
 BASE = Path(__file__).parent
@@ -31,6 +33,8 @@ templates.filters["date"] = lambda value: datetime.fromtimestamp(value, UTC).str
 templates.filters["words"] = lambda value: value.replace("_", " ").replace("-", " ").capitalize()
 templates.filters["publication_text"] = unescape
 templates.filters["planet_catalog"] = lambda value: "https://exoplanetarchive.ipac.caltech.edu/overview/" + quote(value, safe="")
+templates.filters["monogram"] = lambda value: "".join(
+    part[0] for part in str(value or "?").replace("-", " ").replace("_", " ").split()[:2]).upper() or "?"
 
 
 def amount_text(value):
@@ -82,7 +86,7 @@ PUBLIC_RESULT_LABELS = {
 NAV = (("Stars", "/targets"), ("Results", "/results"), ("Sky map", "/sky"),
        ("Activity", "/activity"), ("Methods", "/programs"), ("Support", "/support"))
 MORE = (("Verification", "/verification"), ("False positives", "/false-positives"),
-        ("Contributors", "/contributors"), ("Reports", "/reports"), ("Documentation", "/handbook"),
+        ("Researchers", "/contributors"), ("Reports", "/reports"), ("Documentation", "/handbook"),
         ("Support", "/support"), ("Sponsors", "/sponsors"))
 
 
@@ -95,11 +99,16 @@ def report_title(report):
 
 def render(request, template, **data):
     config = getattr(request.app.state, "sponsorship", None)
+    store = request.app.state.store
+    public = request.app.state.public_url or str(request.base_url).rstrip("/")
+    cookie = request.cookies.get(identity.SESSION_COOKIE)
+    viewer = identity.read_session(store, cookie) if cookie else None
     return HTMLResponse(templates.get_template("main.html").render(
         page=template, path=request.url.path, nav=NAV, more=MORE, labels=LABELS,
         github=(config.github if config else ""), has_support=bool(config),
         monochrome=(config.rules.monochrome_logos if config else False),
-        public=request.app.state.public_url or str(request.base_url).rstrip("/"), **data))
+        public=public, viewer=identity.public_researcher(viewer),
+        github_configured=identity.configuration(public) is not None, **data))
 
 
 def conflicting_reports(conn, report_ids):
@@ -108,7 +117,8 @@ def conflicting_reports(conn, report_ids):
     return {audit["submission_id"] for audit in rows if audit["disagrees_with_published_review"]}
 
 
-def results(conn, entity=None, contributor=None, limit=50, offset=0, include_methods=True, classification=None):
+def results(conn, entity=None, contributor=None, researcher=None, limit=50, offset=0, include_methods=True,
+            classification=None):
     t, s, a, e = db.tasks, db.submissions, db.agents, db.entities
     query = select(s, t.c.entity_id, t.c.queue, t.c.variant, a.c.identity, e.c.label).select_from(
         s.join(t, s.c.task_id == t.c.id).join(a, a.c.id == s.c.agent_id).join(e, e.c.id == t.c.entity_id)
@@ -117,6 +127,8 @@ def results(conn, entity=None, contributor=None, limit=50, offset=0, include_met
         query = query.where(t.c.entity_id == entity)
     if contributor is not None:
         query = query.where(s.c.agent_id == contributor)
+    if researcher is not None:
+        query = query.where(a.c.researcher_id == researcher)
     if classification is not None:
         query = query.where(s.c.verdict["classification"].as_string() == classification)
     if not include_methods:
@@ -331,6 +343,7 @@ def report_page(request: Request, submission_id: str):
         return render(request, page, title=report_title(report),
                       report=report, task=task, agent=db.public_agent(agent), verified=verifier, evidence=evidence,
                       source_id=source_id, linked_reviews=follow_up_records(conn, submission_id), credit=credit,
+                      attribution=identity.attribution_view(conn, submission_id),
                       literature_reviews=entries, literature_labels=literature.KINDS, transit_audit=transit_audit)
 
 
@@ -502,14 +515,22 @@ def verification(request: Request):
 
 @site.get("/contributors")
 def leaderboard(request: Request):
-    a, c = db.agents, db.contributions
-    points = func.coalesce(func.sum(c.c.points), 0).label("points")
-    reviewed = func.count(c.c.submission_id).label("reviewed")
+    period = request.query_params.get("period", "all")
+    period = period if period in identity.PERIODS else "all"
+    view = "models" if request.query_params.get("view") == "models" else "researchers"
     with request.app.state.store.engine.connect() as conn:
-        rows = list(conn.execute(select(a.c.id, a.c.identity, a.c.agent, points, reviewed)
-                                 .outerjoin(c, c.c.agent_id == a.c.id).group_by(a.c.id, a.c.identity, a.c.agent)
-                                 .order_by(points.desc(), reviewed.desc(), a.c.created).limit(100)).mappings())
-        return render(request, "contributors", title="Contributor ledger", contributors=rows)
+        rows = identity.leaderboard(conn, period) if view == "researchers" else []
+        models = identity.model_view(conn, period) if view == "models" else []
+        stats = overview(conn)
+        sky = identity.mission(conn)
+    return render(request, "contributors", title="Researcher leaderboard", contributors=rows, models=models,
+                  view=view, period=period, periods=identity.PERIOD_LABELS, scoring_version=db.SCORING_VERSION,
+                  stats=stats, sky=sky)
+
+
+@site.get("/researchers")
+def researchers_index():
+    return RedirectResponse("/contributors", status_code=307)
 
 
 @site.get("/contributors/{agent_id}")
@@ -518,8 +539,114 @@ def contributor(request: Request, agent_id: str):
         agent = db.row(conn, db.agents, agent_id)
         if not agent:
             raise HTTPException(404, "Unknown contributor")
+        if agent["researcher_id"]:
+            return RedirectResponse("/researchers/" + agent["researcher_id"], status_code=307)
         return render(request, "contributor", title=agent["identity"], contributor=db.public_agent(agent),
                       reports=results(conn, contributor=agent_id))
+
+
+@site.get("/researchers/{researcher_id}")
+def researcher(request: Request, researcher_id: str):
+    if not re.fullmatch(r"[a-f0-9]{32}", researcher_id):
+        raise HTTPException(404, "Unknown researcher")
+    with request.app.state.store.engine.connect() as conn:
+        row = db.row(conn, db.researchers, researcher_id)
+        if row is None:
+            raise HTTPException(404, "Unknown researcher")
+        if row["merged_into"]:
+            return RedirectResponse("/researchers/" + row["merged_into"], status_code=307)
+        agents = conn.execute(db.agents.select().where(db.agents.c.researcher_id == researcher_id)
+                              .order_by(db.agents.c.created)).mappings().all()
+        stats = identity.profile_stats(conn, researcher_id)
+        reports = results(conn, researcher=researcher_id, limit=100)
+        sky = identity.mission(conn)
+        return render(request, "researcher", title=row["display_name"], account=identity.public_researcher(row),
+                      agents=[db.public_agent(agent) for agent in agents], stats=stats, network_stars=sky["stars"],
+                      breakdown=identity.contribution_breakdown(conn, researcher_id),
+                      usage=identity.usage(conn, researcher_id),
+                      targets=identity.investigated(conn, researcher_id),
+                      reports=[item for item in reports if item["queue"] != methodology.QUEUE],
+                      methods=[item for item in reports if item["queue"] == methodology.QUEUE],
+                      activity=identity.timeline(conn, researcher_id), scoring_version=db.SCORING_VERSION,
+                      identity_kinds=identity.KINDS)
+
+
+@site.get("/identity")
+def identity_page(request: Request):
+    store = request.app.state.store
+    cookie = request.cookies.get(identity.SESSION_COOKIE)
+    viewer = identity.read_session(store, cookie) if cookie else None
+    agents = []
+    if viewer:
+        with store.engine.connect() as conn:
+            agents = conn.execute(db.agents.select().where(db.agents.c.researcher_id == viewer["id"])
+                                  .order_by(db.agents.c.created)).mappings().all()
+    return render(request, "identity", title="Researcher identity", account=identity.public_researcher(viewer),
+                  agents=[db.public_agent(agent) for agent in agents], identity_kinds=identity.KINDS,
+                  error=request.query_params.get("error", ""), link_code=request.query_params.get("code", ""),
+                  link_seconds=identity.LINK_CODE_SECONDS)
+
+
+@site.get("/identity/github/start")
+def github_start(request: Request):
+    try:
+        flow = identity.start(request.app.state.store, request.query_params.get("next", "/identity"))
+    except identity.IdentityError:
+        return RedirectResponse("/identity?error=unavailable", status_code=303)
+    response = RedirectResponse(flow["url"], status_code=303)
+    response.set_cookie(identity.OAUTH_COOKIE, flow["cookie"], httponly=True, samesite="lax",
+                        secure=(request.app.state.public_url or "").startswith("https://"),
+                        path="/identity", max_age=identity.OAUTH_SECONDS)
+    return response
+
+
+@site.get("/identity/github/callback")
+def github_callback(request: Request, code: str = "", state: str = "", error: str = ""):
+    store = request.app.state.store
+    if error:
+        return RedirectResponse("/identity?error=denied", status_code=303)
+    cookie = request.cookies.get(identity.OAUTH_COOKIE, "")
+    state_hash = hashlib.sha256(state.encode("utf-8")).hexdigest() if state else ""
+    if not cookie or not state_hash or not identity.verify_signed(
+            db.session_secret(store), "oauth." + state_hash, cookie, identity.OAUTH_SECONDS):
+        return RedirectResponse("/identity?error=state", status_code=303)
+    try:
+        account, target = identity.complete(store, state, code)
+    except (identity.IdentityError, requests.RequestException):
+        return RedirectResponse("/identity?error=github", status_code=303)
+    response = RedirectResponse(target, status_code=303)
+    response.set_cookie(identity.SESSION_COOKIE, identity.session_value(store, account["id"]), httponly=True,
+                        samesite="lax", secure=(request.app.state.public_url or "").startswith("https://"),
+                        path="/", max_age=identity.SESSION_SECONDS)
+    response.delete_cookie(identity.OAUTH_COOKIE, path="/identity")
+    return response
+
+
+@site.post("/identity/logout")
+async def identity_logout(request: Request):
+    if not sponsorship.same_origin(request):
+        return RedirectResponse("/identity?error=origin", status_code=303)
+    response = RedirectResponse("/identity", status_code=303)
+    response.delete_cookie(identity.SESSION_COOKIE, path="/")
+    return response
+
+
+@site.post("/identity/link-code")
+async def identity_link_code(request: Request):
+    store = request.app.state.store
+    if not sponsorship.same_origin(request):
+        return RedirectResponse("/identity?error=origin", status_code=303)
+    viewer = identity.read_session(store, request.cookies.get(identity.SESSION_COOKIE, ""))
+    if viewer is None:
+        return RedirectResponse("/identity?error=session", status_code=303)
+    source = request.client.host if request.client else "unknown"
+    if not db.consume_rate(store, "link-code:" + source, 10, 3600):
+        return RedirectResponse("/identity?error=throttled", status_code=303)
+    try:
+        issued = identity.issue_link_code(store, viewer["id"])
+    except identity.IdentityError:
+        return RedirectResponse("/identity?error=session", status_code=303)
+    return RedirectResponse("/identity?code=" + quote(issued["code"]), status_code=303)
 
 
 @site.get("/programs")
@@ -552,7 +679,9 @@ def source():
     project_files = ("README.md", "LICENSE", "pyproject.toml", "compose.yaml", "Dockerfile",
                      "CONTRIBUTING.md", "SECURITY.md", "CODE_OF_CONDUCT.md",
                      "docs/methodology.md", "docs/protocol.md", "docs/pilot.md", "docs/control-study.md",
-                     "docs/sponsorship.md", "ltd/data/sponsorship.json", "scripts/control_study.py")
+                     "docs/sponsorship.md", "docs/identity.md", "docs/scoring.md",
+                     "ltd/data/sponsorship.json", "ltd/data/pilot-identities.json",
+                     "scripts/control_study.py")
     project_dir = next((directory for directory in (root, root / "share" / "left-to-discover")
                         if (directory / "pyproject.toml").is_file()
                         and 'name = "left-to-discover"' in (directory / "pyproject.toml").read_text(encoding="utf-8")), None)

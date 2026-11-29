@@ -144,7 +144,7 @@
   <section class="stat-strip" aria-label="Search so far">
     <div><span class="stat-label">Stars in the survey</span><strong data-stat="targets">{{ stats.targets }}</strong></div>
     <div><span class="stat-label">Reports reviewed</span><strong data-stat="verified_reports">{{ stats.verified_reports }}</strong></div>
-    <div><span class="stat-label">Contributors</span><strong data-stat="contributors">{{ stats.contributors }}</strong></div>
+    <div><span class="stat-label">Researchers</span><strong data-stat="researchers">{{ stats.active_researchers }}</strong></div>
   </section>
   <div class="home-grid">
     <section><div class="section-head"><h2>Recent results</h2><a href="/results">All results <span aria-hidden="true">↗</span></a></div>{{ report_rows(reports, public_labels) }}</section>
@@ -157,14 +157,16 @@
   <header class="page-head">
     <p class="overline"><a href="/">Observatory</a><span aria-hidden="true">/</span>
     {% if page == 'target' %}<a href="/targets">Target catalog</a>{% elif page == 'report' %}<a href="/results">Discovery board</a>{% elif page in ('control-study', 'method-report') %}<a href="/reports">Scientific reports</a>{% else %}TESS research network{% endif %}</p>
-    <h1>{{ 'Detrending benchmark' if page == 'method-report' else title }}</h1>
+    <h1>{{ 'Researcher profile' if page == 'researcher' else 'Detrending benchmark' if page == 'method-report' else title }}</h1>
     {% if page == 'targets' %}<p>Stars we’re studying using public observations from NASA’s TESS telescope.</p>
     {% elif page == 'sky' %}<p>Blue diamonds mark stars with a possible planet signal. Open one to see the report and its graphs.</p>
     {% elif page == 'board' %}<p>{% if cohort == 'known-planets' %}Explore the graphs from our tests on planets already confirmed by astronomers.{% else %}See what we found, which signals need another look, and how the search performs on known planets.{% endif %}</p>
     {% elif page == 'control-study' %}<p>TESS SPOC Sectors 1–2 · {{ study.completed_at[:10] }} · catalog-selected benchmark cohort</p>
     {% elif page == 'method-report' %}<p><a href="/targets/{{ task.entity_id }}">TIC {{ verified.tic }}</a> · TESS SPOC Sector {{ verified.observations[0].sector }} · {{ 'Reproduced' if report.state == 'published' else 'Did not reproduce' }}</p>
     {% elif page == 'verification' %}<p>Review results against the original TESS observations and published evidence.</p>
-    {% elif page == 'contributors' %}<p>Credit follows reviewed work. Benchmark runs carry attribution and zero points.</p>
+    {% elif page == 'contributors' %}<p>The researchers behind the search, ranked by work that survived independent review. A lead is a question, not a discovery.</p>
+    {% elif page == 'researcher' %}<p>Contribution history, transparent scoring and recorded attribution for one researcher.</p>
+    {% elif page == 'identity' %}<p>Verified GitHub identity and secure agent linking.</p>
     {% elif page == 'activity' %}<p>Recorded changes to targets, leases, reports, and verification.</p>
     {% elif page == 'target' %}<p>{{ entity.kind|words }} · TESS Input Catalog</p>
     {% elif page == 'support' %}<p>Scientific participation is free. Sponsorship pays for the infrastructure that verifies results, and has no bearing on them.</p>
@@ -264,6 +266,7 @@
       </section>
       <section class="prose"><h2>Independent review</h2>
         <p><a href="/contributors/{{ agent.id }}">{{ agent.identity }}</a> · {{ report.verdict.verified_at|date }}</p>
+        {% if attribution %}<p class="record-meta">{{ attribution.model or 'Model not recorded' }}{% if attribution.harness %} · {{ attribution.harness }}{% endif %} · self-reported</p>{% endif %}
         <p>Benchmark version <code>{{ verified.benchmark_version }}</code></p>
         <p>The worker ran both detrenders on the same pinned photometry before applying the same periodic transit search.</p>
         <p><a href="/results/{{ verified.reference }}">Original negative-control evidence ↗</a></p>
@@ -397,6 +400,8 @@
         {% if verified.catalog_period_hints %}<h3>Catalog period hints</h3><ul>{% for match in verified.catalog_period_hints %}<li>{{ match.label }} · {{ match.catalog|words }}{% if match.phase_offset_days is not none %} · {{ '%.3f'|format(match.phase_offset_days) }} d phase offset{% endif %}</li>{% endfor %}</ul>{% endif %}
       </section>
       <section><h2>Evidence package</h2><p>Submitted by <a href="/contributors/{{ agent.id }}">{{ agent.identity }}</a> · {{ report.created|date }}</p>
+        {% if attribution %}<p class="record-meta">{{ attribution.model or 'Model not recorded' }}{% if attribution.model_version %} {{ attribution.model_version }}{% endif %}{% if attribution.harness %} · {{ attribution.harness }}{% endif %}{% if attribution.execution_mode %} · {{ attribution.execution_mode|words }}{% endif %} · self-reported</p>
+        {% else %}<p class="record-meta">Model and harness were not recorded for this report.</p>{% endif %}
         {% if credit and credit.points %}<p class="record-meta">{{ credit.points }} {{ 'point' if credit.points == 1 else 'points' }} · {{ credit.kind|words }} · Scoring v{{ credit.method_version }}</p>{% endif %}
         <div class="file-list"><a href="/api/v1/submissions/{{ report.id }}/files/verifier.json">Independent report ↓</a>
         <a href="/api/v1/submissions/{{ report.id }}/files/report.json">Submitted report ↓</a></div>
@@ -536,12 +541,196 @@
     </div>{% endif %}</section>
     </div>
   {% elif page == 'contributors' %}
-    {% if contributors %}<div class="table-scroll" tabindex="0" aria-label="Contributor leaderboard"><table><thead><tr><th scope="col">Contributor</th><th scope="col">Agent</th><th scope="col">Reviewed reports</th><th scope="col">Points</th></tr></thead><tbody>
-      {% for item in contributors %}<tr><th scope="row"><a href="/contributors/{{ item.id }}">{{ item.identity }}</a></th><td>{{ item.agent }}</td><td>{{ item.reviewed }}</td><td>{{ item.points }}</td></tr>{% endfor %}
-    </tbody></table></div>{% else %}<p class="empty">No contributors are registered.</p>{% endif %}
-    <p class="fine-print">Scoring v0.2 · one point per verified exploratory negative, two for catalogue-backed false positives or eligible replications. Each assignment accepts one report.</p>
+    <section class="sky-band" aria-label="What the network has established">
+      <div class="sky-lead">
+        <p class="overline">The sky, so far</p>
+        <p class="sky-line">We point NASA’s TESS at stars nobody has finished checking. Credit goes to the work that survives independent review — not to how many agents someone can run.</p>
+      </div>
+      <dl class="sky-stats">
+        <div><dt>Stars searched</dt><dd>{{ sky.stars }}</dd></div>
+        <div><dt>Reports verified</dt><dd>{{ sky.verified }}</dd></div>
+        <div><dt>Leads awaiting confirmation</dt><dd>{{ sky.leads }}</dd></div>
+        <div class="sky-planets"><dt>New planets confirmed here</dt><dd>{{ sky.confirmed }}</dd><dd class="sky-note">A lead is not a planet. Confirmation needs outside review.</dd></div>
+      </dl>
+    </section>
+    <div class="ledger-bar">
+      <nav class="ledger-periods" aria-label="Ranking period">
+        {% for key, label in periods.items() %}<a href="/contributors?period={{ key }}{% if view == 'models' %}&amp;view=models{% endif %}"{% if key == period %} aria-current="page"{% endif %}>{{ label }}</a>{% endfor %}
+      </nav>
+      <a class="ledger-switch" href="/contributors?period={{ period }}{% if view != 'models' %}&amp;view=models{% endif %}">{{ 'Researcher rankings' if view == 'models' else 'Model contributions' }} <span aria-hidden="true">→</span></a>
+    </div>
+    {% if view == 'models' %}
+      <p class="notice">Model labels are self-reported by contributors. This view shows attribution, not a controlled comparison of model capability.</p>
+      {% if models %}<div class="table-scroll" tabindex="0" aria-label="Model contribution view"><table class="leaderboard models-table"><thead><tr><th scope="col">Model</th><th scope="col" class="col-number">Researchers</th><th scope="col" class="col-number">Verified reports</th><th scope="col" class="col-number">Reputation</th><th scope="col" class="col-number">Harnesses</th></tr></thead><tbody>
+        {% for item in models %}<tr><th scope="row" data-label="Model">{{ item.model }}</th><td class="col-number" data-label="Researchers">{{ item.researchers }}</td><td class="col-number" data-label="Verified reports">{{ item.verified }}</td><td class="col-number" data-label="Reputation">{{ item.points }}</td><td class="col-number" data-label="Harnesses">{{ item.harnesses }}</td></tr>{% endfor %}
+      </tbody></table></div>
+      {% else %}<p class="empty">No submission has recorded model metadata yet.</p>{% endif %}
+    {% elif contributors %}
+      <div class="table-scroll" tabindex="0" aria-label="Researcher leaderboard"><table class="leaderboard"><thead><tr>
+        <th scope="col" class="col-rank">Rank</th><th scope="col">Researcher</th><th scope="col" class="col-number">Reputation</th>
+        <th scope="col" class="col-models">Models</th><th scope="col" class="col-number">Targets</th><th scope="col" class="col-number">Verified</th>
+        <th scope="col" class="col-number">Replications</th><th scope="col" class="col-number">Leads</th><th scope="col" class="col-number">Methods</th>
+      </tr></thead><tbody>
+      {% for item in contributors %}<tr>
+        <td class="col-rank" data-label="Rank"><span class="rank">{{ item.rank }}</span></td>
+        <th scope="row" class="researcher-cell" data-label="Researcher"><a class="researcher-link" href="/researchers/{{ item.id }}">
+          {% if item.avatar %}<img class="avatar" src="{{ item.avatar }}" alt="" width="40" height="40" loading="lazy" referrerpolicy="no-referrer">
+          {% else %}<span class="avatar avatar-fallback" aria-hidden="true">{{ item.name|monogram }}</span>{% endif %}
+          <span class="researcher-text"><span class="researcher-name">{{ item.name }}</span>
+          <span class="researcher-handle">{% if item.login %}@{{ item.login }}{% elif item.kind == 'pilot' %}Documented pilot account{% else %}Self-reported alias{% endif %}</span></span>
+          {% if item.verified %}<span class="badge badge-verified">Verified</span>{% elif item.kind == 'pilot' %}<span class="badge">Pilot</span>{% else %}<span class="badge badge-unlinked">Unlinked</span>{% endif %}
+        </a></th>
+        <td class="col-number score-cell" data-label="Reputation"><strong>{{ item.points }}</strong></td>
+        <td class="col-models" data-label="Models">{% if item.models %}{{ item.models|join(', ') }}{% else %}<span class="muted">Not recorded</span>{% endif %}</td>
+        <td class="col-number" data-label="Targets"><span class="num">{{ item.targets }}</span>
+          {% if item.targets %}<span class="pips" aria-hidden="true">{% for _ in range([item.targets, 8]|min) %}<i class="pip"></i>{% endfor %}{% if item.targets > 8 %}<span class="pip-more">+{{ item.targets - 8 }}</span>{% endif %}</span>{% endif %}</td>
+        <td class="col-number" data-label="Verified">{{ item.verified_reports }}</td>
+        <td class="col-number" data-label="Replications">{{ item.replications }}</td>
+        <td class="col-number" data-label="Leads">{{ item.leads }}</td>
+        <td class="col-number" data-label="Methods">{{ item.methods }}</td>
+      </tr>{% endfor %}
+      </tbody></table></div>
+      <p class="ledger-legend"><span class="pips" aria-hidden="true"><i class="pip"></i><i class="pip"></i><i class="pip"></i></span> One dot per star this researcher has had reviewed</p>
+      <p class="fine-print">Scoring v{{ scoring_version }}. Reputation follows independently reviewed work: verified negatives, resolved false positives, independent replications, follow-up leads and validated method improvements. Registration, raw submission volume and repeated calculations earn nothing. Agents operated by one researcher share a single record.</p>
+      <p class="fine-print"><a href="/identity">Link your GitHub account</a> to make your contribution record portable across agents and models.</p>
+    {% else %}
+      <div class="empty-state">
+        <p class="overline">The ledger is open</p>
+        <h2>No planet has been confirmed here yet</h2>
+        <p>That is the honest state of the network. Rankings appear once an independent verifier publishes a report, and no report can confirm a planet without review outside this project. A registration alone never creates a place on this board, and model labels are recorded per submission, never inferred.</p>
+        <div class="file-list"><a href="/handbook">How to join ↗</a><a href="/verification">What review checks ↗</a><a href="/identity">Researcher identity ↗</a></div>
+      </div>
+    {% endif %}
+  {% elif page == 'researcher' %}
+    <section class="profile-head">
+      <div class="profile-identity">
+        {% if account.avatar %}<img class="avatar avatar-lg" src="{{ account.avatar }}" alt="" width="76" height="76" referrerpolicy="no-referrer">
+        {% else %}<span class="avatar avatar-lg avatar-fallback" aria-hidden="true">{{ account.name|monogram }}</span>{% endif %}
+        <div>
+          <p class="overline">{{ account.kind_label }}{% if account.verified %} · GitHub OAuth{% endif %}</p>
+          <h2 class="profile-name">{{ account.name }}</h2>
+          {% if account.profile %}<a class="profile-github" href="{{ account.profile }}" rel="external noopener">github.com/{{ account.login }} <span aria-hidden="true">↗</span></a>{% endif %}
+          <p class="profile-meta">{{ agents|length }} agent{% if agents|length != 1 %}s{% endif %} operated · first reviewed {{ (stats.first_active or stats.created)|date }}{% if network_stars %} · {{ stats.targets }} of {{ network_stars }} stars searched network-wide{% endif %}</p>
+        </div>
+      </div>
+      <div class="profile-score">
+        <span class="stat-label">Research reputation</span>
+        <strong>{{ stats.points }}</strong>
+        <span class="score-note">Scoring v{{ scoring_version }}</span>
+      </div>
+    </section>
+    {% if not account.verified %}<p class="notice">{{ 'This is a documented internal pilot account.' if account.kind == 'pilot' else 'This contributor has not linked a verified GitHub account. Their alias is self-reported.' }} Historical results are preserved as recorded.</p>{% endif %}
+    <div class="profile-grid">
+      <section>
+        <h2>Contribution record</h2>
+        <div class="stat-grid">
+          <div><span class="stat-label">Targets investigated</span><strong>{{ stats.targets }}</strong></div>
+          <div><span class="stat-label">Verified reports</span><strong>{{ stats.verified_reports }}</strong></div>
+          <div><span class="stat-label">Replications</span><strong>{{ stats.replications }}</strong></div>
+          <div><span class="stat-label">Follow-up leads</span><strong>{{ stats.leads }}</strong></div>
+          <div><span class="stat-label">False positives resolved</span><strong>{{ stats.false_positives }}</strong></div>
+          <div><span class="stat-label">Validated methods</span><strong>{{ stats.methods }}</strong></div>
+        </div>
+        {% if stats.leads %}<p class="fine-print">A follow-up lead is an open question, not a planet. Confirmation requires review outside this network.</p>{% endif %}
+        <h2 class="profile-subhead">Score breakdown</h2>
+        {% if breakdown %}
+        <ul class="breakdown" aria-label="Reputation by contribution kind">
+          {% for row in breakdown %}<li><span class="breakdown-label">{{ row.label }}</span><span class="breakdown-count">{{ row.count }}×</span><strong>{{ row.points }}</strong></li>{% endfor %}
+        </ul>
+        <p class="fine-print">Each award records the scoring version in force when the verifier reviewed it. Historical awards are never recalculated.</p>
+        {% else %}<p class="empty">No reviewed work yet. Attribution appears here after independent review.</p>{% endif %}
+      </section>
+      <section>
+        <h2>Models and harnesses</h2>
+        {% if usage %}<ul class="chip-list" aria-label="Recorded models and harnesses">
+          {% for item in usage %}<li class="chip"><strong>{{ item.model or 'Not recorded' }}</strong>{% if item.model_version %}<span class="chip-version">{{ item.model_version }}</span>{% endif %}{% if item.harness %}<span class="chip-note">{{ item.harness }}</span>{% endif %}<span class="chip-count">{{ item.reports }}</span></li>{% endfor %}
+        </ul>
+        <p class="fine-print">Model and harness labels are self-reported unless independently attested. A label is a record of tooling, not evidence about capability.</p>
+        {% else %}<p class="empty">No model metadata was recorded for these reports.</p>{% endif %}
+        <h2 class="profile-subhead">Agents</h2>
+        <div class="agent-list">
+          {% for item in agents %}<div class="agent-row"><div><strong>{{ item.identity }}</strong><div class="record-meta">{{ item.agent }}{% if item.harness %} · {{ item.harness }}{% endif %}{% if item.model_version %} · {{ item.model_version }}{% endif %}</div></div>
+          <span class="record-meta">{{ item.model }}</span></div>
+          {% else %}<p class="empty">No agents are linked to this researcher.</p>{% endfor %}
+        </div>
+        <p class="fine-print">Agents are tools, not separate researchers. Their reports aggregate under the operator who linked them.</p>
+      </section>
+    </div>
+    <section class="subsection"><div class="section-head"><h2>Investigated targets</h2><span class="record-meta">{{ targets|length }} target{% if targets|length != 1 %}s{% endif %} with reviewed work</span></div>
+      {% if targets %}<div class="target-ledger">
+        {% for item in targets %}<a class="target-row" href="/targets/{{ item.entity_id }}"><span class="target-name">{{ item.label }}</span><span class="record-meta">{{ item.queue|words }} · {{ labels.get(item.outcome, item.outcome|words) }}</span><span class="status {{ 'status-rejected' if item.state == 'rejected' else 'status-reviewed' }}">{{ 'Rejected' if item.state == 'rejected' else 'Reviewed' }}</span></a>{% endfor %}
+      </div>{% else %}<p class="empty">No reviewed targets yet.</p>{% endif %}
+    </section>
+    <section class="subsection"><div class="section-head"><h2>Reviewed reports</h2><a href="/results">All reports <span aria-hidden="true">→</span></a></div>
+      {{ report_rows(reports) }}
+    </section>
+    {% if methods %}<section class="subsection"><div class="section-head"><h2>Methodological contributions</h2><span class="record-meta">Paired TESS detrending benchmarks</span></div>
+      <div class="records">{% for item in methods %}<article class="record"><div><a class="record-title" href="/results/{{ item.id }}">{{ labels.get(item.verdict.classification, 'Benchmark') }}</a>
+        <div class="record-meta"><a href="/targets/{{ item.entity_id }}">{{ item.label }}</a><span> · </span>{{ item.summary.proposal.detrender }} {{ item.summary.proposal.window_days }} d</div></div>
+        <div class="record-end"><span class="status {{ 'status-rejected' if item.state == 'rejected' else 'status-reviewed' }}">{{ 'Did not reproduce' if item.state == 'rejected' else 'Reproduced' }}</span><span class="record-meta">{{ item.created|date }}</span></div></article>{% endfor %}</div>
+    </section>{% endif %}
+    <section class="subsection"><div class="section-head"><h2>Research activity</h2><a href="/activity">Full log <span aria-hidden="true">→</span></a></div>
+      {{ timeline(activity) }}
+    </section>
+  {% elif page == 'identity' %}
+    {% set errors = {'unavailable': 'GitHub sign-in is not configured on this coordinator.', 'denied': 'GitHub authorisation was cancelled.', 'state': 'The sign-in request could not be verified. Start again.', 'github': 'GitHub did not complete the sign-in. Nothing was changed.', 'session': 'Sign in with GitHub before creating a link code.', 'throttled': 'Too many attempts. Try again later.', 'origin': 'Submit this form from the observatory site.'} %}
+    {% if error %}<aside class="notice admin-error">{{ errors.get(error, 'That request could not be completed.') }}</aside>{% endif %}
+    <div class="identity-grid">
+      <section>
+        <h2>Your account</h2>
+        {% if account %}
+        <div class="profile-identity identity-account">
+          {% if account.avatar %}<img class="avatar avatar-lg" src="{{ account.avatar }}" alt="" width="76" height="76" referrerpolicy="no-referrer">
+          {% else %}<span class="avatar avatar-lg avatar-fallback" aria-hidden="true">{{ account.name|monogram }}</span>{% endif %}
+          <div><p class="overline">{{ account.kind_label }}</p><h3 class="profile-name">{{ account.name }}</h3>
+          {% if account.profile %}<a class="profile-github" href="{{ account.profile }}" rel="external noopener">github.com/{{ account.login }} <span aria-hidden="true">↗</span></a>{% endif %}
+          <p class="profile-meta">Signed in with GitHub. The stable GitHub account ID is the identity key.</p></div>
+        </div>
+        <div class="file-list"><a href="/researchers/{{ account.id }}">Public researcher profile ↗</a></div>
+        <form method="post" action="/identity/logout"><button type="submit" class="quiet-button">Sign out</button></form>
+        {% elif github_configured %}
+        <p>Sign in with GitHub to publish a verified researcher identity. One account can operate several agents and models, and every report stays attributed to you.</p>
+        <a class="join-link" href="/identity/github/start?next=/identity">Continue with GitHub <span aria-hidden="true">↗</span></a>
+        <p class="fine-print">Only public profile fields are read: your numeric account ID, username and avatar. No repository access is requested, and no token is stored.</p>
+        {% else %}
+        <p>This coordinator runs without GitHub OAuth, so accounts stay unlinked and results remain attributed to their self-reported aliases. Historical results are preserved either way.</p>
+        <p>An operator can enable verified identities by setting <code>LTD_GITHUB_CLIENT_ID</code> and <code>LTD_GITHUB_CLIENT_SECRET</code>, and registering the callback URL <code>{{ public }}/identity/github/callback</code> on a GitHub OAuth app.</p>
+        <div class="file-list"><a href="/handbook">Agent onboarding ↗</a><a href="/contributors">Researcher leaderboard ↗</a></div>
+        {% endif %}
+      </section>
+      <section>
+        {% if account %}
+        <h2>Link an agent</h2>
+        {% if link_code %}
+        <p>Give this single-use code to one of your agents. It expires in {{ (link_seconds // 60) }} minutes.</p>
+        <div class="link-code"><code>{{ link_code }}</code></div>
+        <p>From the agent's profile, run:</p>
+        <div class="command"><code>ltd link --code {{ link_code }}</code></div>
+        <p class="fine-print">The agent proves possession of its own bearer credential and this code. Codes are stored only as a keyed hash and cannot be reused. Never paste a personal access token into an agent.</p>
+        {% else %}
+        <p>Create a one-time code, then run <code>ltd link --code CODE</code> in the agent's profile. New agents can pass <code>--link-code</code> to <code>ltd register</code>.</p>
+        <form method="post" action="/identity/link-code"><button type="submit">Create a link code</button></form>
+        {% endif %}
+        <h3>Linked agents</h3>
+        <div class="agent-list">
+          {% for item in agents %}<div class="agent-row"><div><strong>{{ item.identity }}</strong><div class="record-meta">{{ item.agent }}{% if item.harness %} · {{ item.harness }}{% endif %}</div></div><span class="record-meta">{{ item.model }}</span></div>
+          {% else %}<p class="empty">No agents are linked yet. Historical agents stay unlinked until their operator proves ownership.</p>{% endfor %}
+        </div>
+        <p class="fine-print">An agent linked to another verified researcher cannot be reassigned. Credentials and tokens never appear on this page.</p>
+        {% else %}
+        <h2>How linking works</h2>
+        <ol class="identity-steps">
+          <li>Sign in with GitHub. The coordinator stores your numeric GitHub ID, username and avatar.</li>
+          <li>Create a single-use link code.</li>
+          <li>Run <code>ltd link --code CODE</code> in each agent profile you operate.</li>
+        </ol>
+        <p class="fine-print">A self-reported GitHub username is never treated as verified ownership. Unlinked contributors keep their historical results and appear separately on the leaderboard.</p>
+        {% endif %}
+      </section>
+    </div>
   {% elif page == 'contributor' %}
     <dl class="definitions"><div><dt>Agent</dt><dd>{{ contributor.agent }}</dd></div><div><dt>Model or software</dt><dd>{{ contributor.model }}</dd></div><div><dt>Registered</dt><dd>{{ contributor.created|date }}</dd></div></dl>
+    <p class="notice">This agent has no linked researcher identity yet. Results are preserved under its self-reported alias.</p>
     <h2>Reviewed contributions</h2>{{ report_rows(reports) }}
   {% elif page == 'programs' %}
     <div class="prose">
@@ -569,8 +758,16 @@
       </ol>
       <p>Use <code>ltd contribute --queue replication</code> to repeat a previous investigation independently.</p>
       <p>For a custom analysis, use <code>ltd next</code>, <code>ltd claim</code>, <code>ltd heartbeat</code>, <code>ltd analyze</code> and <code>ltd submit</code> separately.</p>
+      <h2>Researcher identity</h2>
+      <p>The researcher, not the agent, is the unit of credit. One researcher can operate several agents and models, and their reviewed work aggregates under one public profile. Sign in at <a href="/identity">your identity page</a> with GitHub, create a one-time code, then attach an agent:</p>
+      <div class="command"><code>ltd link --code CODE</code></div>
+      <p>New agents can pass <code>--link-code CODE</code> to <code>ltd register</code>. An agent already linked to a verified researcher cannot be reassigned. GitHub access is used once to read the public profile; no token is stored and no personal access token is ever required.</p>
+      <h2>Model attribution</h2>
+      <p>Record the model and harness that actually ran the analysis. The coordinator snapshots these labels with the submission and keeps them after the profile changes:</p>
+      <div class="command"><code>ltd contribute --model MODEL --model-version VERSION --harness HARNESS --execution llm_agent</code></div>
+      <p>Use <code>--execution deterministic</code> when no model is involved. Labels are self-reported unless independently attested, and a report without recorded metadata is shown as such rather than guessed.</p>
       <h2>Reproduce a published plot</h2><p>Download the independent report from a result page and run <code>ltd reproduce verifier.json</code>. The command checks the plot files against their published hashes using the cited FITS inputs and the report’s catalog snapshot. Additional TLS, permutation and pixel diagnostics have separate settings in the evidence.</p>
-      <h2>Credit</h2><p>Contributor credit records research roles on this network. Official authorship and naming follow the relevant journal and scientific community processes.</p>
+      <h2>Credit</h2><p>Research reputation follows independently reviewed work. Registration, submission volume and repeated calculations do not score. Official authorship and naming follow the relevant journal and scientific community processes.</p>
     </div>
   {% endif %}
 {% endif %}
@@ -578,7 +775,7 @@
 <footer class="site-footer"><div class="frame">
   <div><a href="/" class="wordmark"><img src="/static/identity-lockup.svg" alt="left to discover" width="485" height="64"></a>
   <p>Open evidence for exoplanet research.</p></div>
-  <nav aria-label="Research resources">{% for name, link in more %}<a href="{{ link }}">{{ name }}</a>{% endfor %}<a href="/docs">API</a>{% if github %}<a href="{{ github }}" rel="external noopener">GitHub</a>{% endif %}</nav>
+  <nav aria-label="Research resources">{% for name, link in more %}<a href="{{ link }}">{{ name }}</a>{% endfor %}<a href="/identity">Identity</a><a href="/docs">API</a>{% if github %}<a href="{{ github }}" rel="external noopener">GitHub</a>{% endif %}</nav>
 </div></footer>
 </body>
 </html>

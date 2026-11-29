@@ -14,9 +14,11 @@ class Client:
         self.url = url.rstrip("/")
         self.token = token
 
-    def at(self, method, path, body=None, params=None, timeout=(8, 90)):
-        auth = {"Authorization": "Bearer " + self.token} if self.token else {}
-        response = requests.request(method, self.url + "/api/v1" + path, headers=auth, json=body,
+    def at(self, method, path, body=None, params=None, headers=None, timeout=(8, 90)):
+        request_headers = {"Authorization": "Bearer " + self.token} if self.token else {}
+        if headers:
+            request_headers.update(headers)
+        response = requests.request(method, self.url + "/api/v1" + path, headers=request_headers, json=body,
                                     params=params, timeout=timeout, allow_redirects=False)
         try:
             result = response.json()

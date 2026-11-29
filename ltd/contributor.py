@@ -17,6 +17,14 @@ from .client import CoordinatorError
 
 HEARTBEAT_SECONDS = 300
 LEASE_REQUEST_TIMEOUT = (5, 10)
+ATTRIBUTION_HEADERS = {"harness": "X-LTD-Harness", "model": "X-LTD-Model",
+                       "model_version": "X-LTD-Model-Version", "execution_mode": "X-LTD-Execution"}
+
+
+def attribution_headers(values):
+    """Per-run attribution metadata. The coordinator snapshots it with the evidence."""
+    return {header: str(values[key]) for key, header in ATTRIBUTION_HEADERS.items()
+            if values and values.get(key)}
 
 
 def analyze(task, cache, output, *, method=None, draws=0, tls=False, pixels=False, citations=()):
@@ -99,7 +107,7 @@ def renewing_lease(client, path):
         keeper.join()
 
 
-def contribute(client, profile, cache, task_id=None, queue="discovery", variant=None):
+def contribute(client, profile, cache, task_id=None, queue="discovery", variant=None, attribution=None):
     if task_id is None:
         filters = {"queue": queue}
         if variant:
@@ -115,7 +123,7 @@ def contribute(client, profile, cache, task_id=None, queue="discovery", variant=
     evidence = directory / "evidence"
 
     def submit(payload):
-        receipt = client.at("POST", path + "/submit", payload)
+        receipt = client.at("POST", path + "/submit", payload, headers=attribution_headers(attribution))
         return {"task_id": task_id, "submission": receipt, "directory": str(evidence),
                 "result_url": client.url + "/results/" + receipt["id"]}
 
