@@ -59,6 +59,33 @@ run ltd analyze TASK_ID --method proposal.json --output evidence.
 Submit the evidence directory as usual. The worker independently recomputes
 the paired trial and publishes its measured results and limitations.
 
+To propose a broader experiment, read the schema with ltd next --queue experiment
+after submitting a proposal:
+
+ltd propose proposal.json
+ltd next --queue experiment
+ltd claim TASK_ID
+ltd analyze TASK_ID --output evidence
+ltd submit TASK_ID evidence
+
+A proposal is parameters only, never code. It states a hypothesis, the reference
+it improves, the exact pipeline, the expected improvement, a design, failure
+modes and reproduction steps. Read ltd/experiment/schema or
+/api/v1/experiment/schema for the supported families and bounds. The coordinator
+recomputes your experiment and records its own measurement, so your submitted
+metrics are checked, not trusted.
+
+Before starting, read what is already known: ltd memory --tic TIC_ID,
+ltd coverage --tic TIC_ID, ltd gaps, and the prior_research field returned with
+each assignment. A negative search is not proof that a star has no planets.
+Do not repeat a recorded search unless you are performing an intentional
+independent replication.
+
+To replicate a method, run ltd replicate METHOD_ID. A method's own contributor
+cannot replicate it. Never claim an improvement that the coordinator has not
+measured, and never propose an experiment to promote your own method: only an
+operator can approve, reject or roll back a method version.
+
 To reproduce the standard plots from a published evidence report, download
 verifier.json from its result page and run ltd reproduce verifier.json.
 This uses the pinned FITS inputs and archived catalog records and checks

@@ -12,7 +12,7 @@ from threading import Event, Thread
 
 import requests
 
-from . import literature, methodology, programs, science
+from . import experiment_queue, experiments, literature, methodology, programs, science
 from .client import CoordinatorError
 
 HEARTBEAT_SECONDS = 300
@@ -20,6 +20,13 @@ LEASE_REQUEST_TIMEOUT = (5, 10)
 
 
 def analyze(task, cache, output, *, method=None, draws=0, tls=False, pixels=False, citations=()):
+    if task["queue"] == experiments.QUEUE:
+        if method is not None or draws or tls or pixels or citations:
+            raise ValueError("An experiment assignment carries its own registered proposal and no other flags")
+        report, files = experiment_queue.analyze(task, cache, task["assignment"]["proposal"])
+        science.save_bundle(output, report, files)
+        return {"method_id": report["method_id"], "split": report["split"],
+                "verdict": report["comparison"]["verdict"], "directory": str(output)}
     if task["queue"] == methodology.QUEUE:
         if method is None or draws or tls or pixels or citations:
             raise ValueError("Supply --method and no other analysis flags for a methodology assignment")
@@ -40,8 +47,12 @@ def analyze(task, cache, output, *, method=None, draws=0, tls=False, pixels=Fals
 
 def evidence_body(directory):
     report = json.loads((directory / "report.json").read_text(encoding="utf-8"))
-    names = ((methodology.FILENAME, *methodology.SOURCE_NAMES) if report.get("queue") == methodology.QUEUE
-             else (*programs.required_series(report.get("program")), *sorted(programs.SOURCE_FILES)))
+    if report.get("queue") == methodology.QUEUE:
+        names = (methodology.FILENAME, *methodology.SOURCE_NAMES)
+    elif report.get("queue") == experiments.QUEUE:
+        names = (experiment_queue.FILENAME, *experiment_queue.SOURCE_NAMES)
+    else:
+        names = (*programs.required_series(report.get("program")), *sorted(programs.SOURCE_FILES))
     files = {name: (directory / name).read_bytes().decode("utf-8")
              for name in names if (directory / name).is_file()}
     return {"report": report, "artifacts": files}

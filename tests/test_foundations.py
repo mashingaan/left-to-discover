@@ -17,6 +17,25 @@ from ltd import archive, science
 STUDY = Path(__file__).resolve().parent.parent / "ltd" / "data" / "control-study"
 
 
+def test_every_shipped_package_file_exists():
+    """A data-files entry that points at nothing fails the wheel build, and the
+    Docker image builds the wheel from a selective copy. Catch it in the suite."""
+    import tomllib
+    from pathlib import Path
+
+    root = Path(__file__).resolve().parent.parent
+    config = tomllib.loads((root / "pyproject.toml").read_text(encoding="utf-8"))
+    sections = config["tool"]["setuptools"]["data-files"]
+    missing = [name for names in sections.values() for name in names
+               if not (root / name).is_file()]
+    assert not missing, f"pyproject data-files point at missing paths: {missing}"
+
+    # The Dockerfile must copy everything the wheel build reads.
+    dockerfile = (root / "Dockerfile").read_text(encoding="utf-8")
+    assert "COPY docs ./docs" in dockerfile
+    assert "COPY scripts ./scripts" in dockerfile
+
+
 def test_published_evidence_is_byte_identical():
     """No later change may rewrite a published result."""
     manifest = json.loads((STUDY / "manifest.sha256.json").read_text(encoding="utf-8"))

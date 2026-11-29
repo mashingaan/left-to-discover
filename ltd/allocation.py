@@ -4,7 +4,7 @@ from sqlalchemy import case, func, select
 
 from . import store as db
 
-VERSION = "1"
+VERSION = "2"
 LEAD_STATES = ("follow_up_required", "reproduced_transit_signal", "timing_variation")
 
 
@@ -35,12 +35,29 @@ def ranked(query):
     )
     control_discount = case((control, -18), else_=0)
     retry_discount = -2 * case((task.c.attempts > 6, 6), else_=task.c.attempts)
-    effective = (task.c.priority + review_discount + information_value + control_discount + retry_discount).label("effective_priority")
-    return query.add_columns(effective, review_discount.label("review_discount"), information_value.label("information_value"),
-                             control_discount.label("control_discount"), retry_discount.label("retry_discount")).order_by(
+    # Collective research: replication and a never-searched target are worth more than a
+    # repeated identical evaluation. Detection outcomes are not an input.
+    experiment = task.c.queue == "experiment"
+    replication = experiment & (task.c.assignment["kind"].as_string() == "replication")
+    collective_value = case((replication, 10), else_=0)
+    covered = (select(db.search_coverage.c.entity_id)
+               .where(db.search_coverage.c.entity_id == task.c.entity_id)
+               .correlate(task).exists())
+    coverage_value = case((discovery & (task.c.assignment["cohort"].as_string() == "exploration") & ~covered, 6),
+                          else_=0)
+    effective = (task.c.priority + review_discount + information_value + control_discount + retry_discount
+                 + collective_value + coverage_value).label("effective_priority")
+    return query.add_columns(effective, review_discount.label("review_discount"),
+                             information_value.label("information_value"),
+                             control_discount.label("control_discount"),
+                             retry_discount.label("retry_discount"),
+                             collective_value.label("collective_value"),
+                             coverage_value.label("coverage_value")).order_by(
         effective.desc(), task.c.created, task.c.id)
 
 
 def priority_breakdown(task):
     return {"version": VERSION, "base": round(task["priority"], 3), "effective": round(task["effective_priority"], 3),
-            **{key: task[key] for key in ("review_discount", "information_value", "control_discount", "retry_discount")}}
+            **{key: task[key] for key in ("review_discount", "information_value", "control_discount",
+                                          "retry_discount", "collective_value", "coverage_value")},
+            "calibration": ("Declared, explainable weights. No calibrated information-gain claim is made.")}

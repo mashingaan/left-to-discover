@@ -1,0 +1,176 @@
+{
+  "schema": "ltd.external-provenance/v1",
+  "source": {
+    "repository": "https://github.com/mashingaan/tess-discovery",
+    "commit": "57d7e8d09715d4d3933b93c0ccd31d067fd8ae8a",
+    "commit_date": "2026-11-27T00:53:34+03:00",
+    "license": "MIT",
+    "license_note": "The MIT notice and upstream Open Exoplanet Hunt attribution remain with the source repository.",
+    "visibility": "private source repository; this file carries only method-level and aggregate facts"
+  },
+  "scope_note": "Nothing in this bundle is a new investigation, a new independent replication or a discovery claim. Each record preserves its original date, commit and limitations. Target-level private coverage is deliberately excluded and is imported only by an operator command into operator-only storage.",
+  "records": [
+    {
+      "id": "ext.bls-gate-calibration.v1",
+      "kind": "prior_validation",
+      "title": "BLS S/N gate calibration under white and correlated noise",
+      "date": "2026-11-03",
+      "commit": "ad545b93ec0ebc9e333136dc222ed7a2a947fcc0",
+      "artifact": "discovery/validation/bls-gate-calibration-v1/REPORT.md",
+      "receipt": "discovery/validation/bls-gate-calibration-v1/calibration.json",
+      "hosted_run": "https://github.com/mashingaan/tess-discovery/actions/runs/45792154632",
+      "method": "Two-stage BLS search on synthetic light curves with 300 noise-only trials per noise model and 50 realizations per injection depth.",
+      "findings": {
+        "white_noise_false_alarms_at_snr_8": "0 of 300",
+        "white_noise_false_alarm_upper_bound_95pct": 0.01,
+        "ar1_phi_0_9_equal_variance_false_alarms_at_snr_8": "179 of 300",
+        "ar1_transit_noise_matched_false_alarms_at_snr_8": "0 of 300",
+        "transit_noise_ratio_ar1_phi_0_9": 1.87,
+        "binding_gate_in_real_wave": "gate 4 (leave-one-epoch-out); all 24 targets passing gate 3 were rejected by gate 4"
+      },
+      "conclusion": "The S/N threshold controls the false-alarm rate only when the quoted per-point uncertainties describe all noise the transit sees. Under correlated systematics beyond the quoted errors it does not.",
+      "limitations": [
+        "Synthetic noise models; the study cannot decide which regime real TESS photometry occupies.",
+        "No threshold was changed on the strength of this study.",
+        "Injection recovery used one period and duration."
+      ],
+      "reuse": "Recorded as a calibration prior for the collective evaluation harness. It justifies a correlated-noise experiment family and forbids treating a white-noise false-alarm estimate as a survey false-alarm rate."
+    },
+    {
+      "id": "ext.tls-real-injection.v1",
+      "kind": "prior_validation",
+      "title": "Fixed injections into real SPOC photometry, TLS and BLS",
+      "date": "2026-10-27",
+      "commit": "c551f4038c0529d5e925aae1e07bbefaa55e2235",
+      "artifact": "discovery/validation/tls-real-injection-v1/REPORT.md",
+      "receipt": "discovery/validation/tls-real-injection-v1/verification.json",
+      "hosted_run": "https://github.com/mashingaan/tess-discovery/actions/runs/40331246769",
+      "independent_replay": "https://github.com/mashingaan/tess-discovery/actions/runs/40331612179",
+      "method": "Eight preregistered cases on two known-host SPOC sectors. Known transits masked without refitting, injections applied before fixed detrending, recovery requires relative period error <= 0.002 and epoch error <= 0.03 days.",
+      "findings": {
+        "injected_period_days": 4.173,
+        "injected_epoch_btjd": 2827.25,
+        "sector_56": {"250_ppm": "not recovered", "750_ppm": "recovered", "2000_ppm": "recovered"},
+        "sector_82": {"250_ppm": "recovered", "750_ppm": "recovered", "2000_ppm": "recovered"},
+        "null_bls_snr": [21.09, 15.0],
+        "null_tls_sde": [4.34, 5.97]
+      },
+      "conclusion": "A high BLS peak statistic alone does not identify a candidate; null data retain real stellar and instrumental residuals and the mask window function.",
+      "limitations": [
+        "One bright known host, one period, one phase, uniform stellar brightness.",
+        "PDCSAP injection does not test upstream SPOC cotrending losses.",
+        "Known-transit masking removes some injected samples.",
+        "Not a population completeness estimate or a false-alarm calibration."
+      ],
+      "reuse": "Adopted as the injection protocol precedent: mask known transits before injection, inject before detrending, report the non-recovery unchanged. Its numbers are not reused as this network's measurements."
+    },
+    {
+      "id": "ext.tls-controls.v1",
+      "kind": "prior_validation",
+      "title": "TLS synthetic controls with exact hosted replay",
+      "date": "2026-10-26",
+      "commit": "99ae48ad78a2ddf3d4566664e393214fd4d907e4",
+      "artifact": "discovery/validation/tls-controls-v1/REPORT.md",
+      "receipt": "discovery/validation/tls-controls-v1/public-verification.json",
+      "hosted_run": "https://github.com/mashingaan/tess-discovery/actions/runs/40315351988",
+      "independent_replay": "https://github.com/mashingaan/tess-discovery/actions/runs/40315612271",
+      "public_release": "https://github.com/Th0rgal/open-exoplanet-hunt/pull/6",
+      "method": "Six preregistered synthetic controls plus a retained earlier exact replay failure.",
+      "findings": {"astronomical_targets_searched": 0, "novel_candidate_claim": false},
+      "conclusion": "Method validation only. It is not an astronomical search and makes no discovery claim.",
+      "limitations": [
+        "Synthetic inputs; not real photometry.",
+        "Released upstream with review pending, not accepted upstream."
+      ],
+      "reuse": "Cited as detector validation provenance. It does not authorize discovery deployment."
+    },
+    {
+      "id": "ext.historical-coverage.v1",
+      "kind": "historical_coverage",
+      "title": "Aggregate historical TESS initial-screen coverage",
+      "date": "2026-11-03",
+      "commit": "c551f4038c0529d5e925aae1e07bbefaa55e2235",
+      "artifact": "registry/scanned_targets.jsonl",
+      "method": "Unchanged upstream BLS/falsification engine with ten gates, period range 1.1-15 days, at least three sectors per target.",
+      "aggregate": {
+        "scanned_rows": 1585,
+        "distinct_targets": 1585,
+        "sectors_covered": 107,
+        "sector_range": [1, 107],
+        "scan_window_utc": ["2026-10-09T17:10:03Z", "2026-11-03T12:34:24Z"],
+        "period_range_days": [1.1001196, 14.1639887],
+        "combined_bls_snr_range": [5.13, 1865.75],
+        "verdicts": {"REJECTED_BY_FALSIFICATION": 1575, "WATCHLIST_8_PLUS_GATES": 8, "CANDIDATE_PASS_ALL_10": 2},
+        "gates_passed_histogram": {"3": 1, "4": 23, "5": 173, "6": 478, "7": 649, "8": 202, "9": 57, "10": 2},
+        "most_frequent_failed_gates": {
+          "gate4_leave_one_epoch_out": 1492,
+          "gate9_per_transit_coherence": 1157,
+          "gate3_combined_bls_snr": 885,
+          "gate10_rotational_modulation_guard": 563,
+          "gate5_odd_even_consistency": 472,
+          "gate6_secondary_eclipse_null": 317
+        }
+      },
+      "excluded": "Target-level identifiers, including every target that passed all ten gates, are excluded. Unresolved candidates remain private and are not published by this import.",
+      "conclusion": "A bounded initial screen over 107 TESS sectors produced no published discovery. A negative screen is not evidence that these targets host no planets.",
+      "limitations": [
+        "Gate thresholds are provisional and the engine's search range is 1.1-15 days.",
+        "Sector coverage is uneven and depends on public product availability.",
+        "The 2 all-gate passes are unresolved, not confirmed planets, and remain private.",
+        "Rows are historical; importing them creates no new investigation or replication."
+      ],
+      "reuse": "Recorded as aggregate coverage context for allocation and documentation. No target-level row is imported by this bundle."
+    },
+    {
+      "id": "ext.channels.v1",
+      "kind": "channel_readiness",
+      "title": "Multi-mission channel readiness",
+      "date": "2026-11-27",
+      "commit": "57d7e8d09715d4d3933b93c0ccd31d067fd8ae8a",
+      "artifact": "discovery/channels.json",
+      "channels": [
+        {"id": "tess_periodic", "state": "operational_initial_screen", "missing": ["TLS comparison", "residual searches around known hosts", "TGLC", "deep survivor tests"]},
+        {"id": "tess_sparse", "state": "planned", "missing": ["single and duo event detector", "preregistered revisit windows"]},
+        {"id": "kepler_k2", "state": "planned", "missing": ["quarter and campaign ingestion", "known-signal masks"]},
+        {"id": "microlensing", "state": "planned", "missing": ["public survey inventory", "microlensing-specific models"]},
+        {"id": "archival_rv", "state": "source_readiness_review", "missing": ["instrument offsets", "activity indicators", "Keplerian residual search"]},
+        {"id": "gaia_companions", "state": "illustrative_prerelease_ingestion_validated_only", "missing": ["full draft-schema coverage", "companion-model validation"]},
+        {"id": "direct_imaging", "state": "planned_low_compute_priority", "missing": ["public product inventory", "injection and recovery", "background motion tests"]},
+        {"id": "space_followup", "state": "planned_followup_priority", "missing": ["released-product inventory", "independent transit recovery"]},
+        {"id": "ground_time_series", "state": "planned", "missing": ["public survey inventory", "historical variability"]}
+      ],
+      "conclusion": "Only one channel is operational, and it is a bounded initial screen. Adapter designs and passing tests are not evidence that a search occurred.",
+      "reuse": "Published as declared readiness so agents cannot mistake a planned channel for validated science."
+    },
+    {
+      "id": "ext.target-ranking.v1",
+      "kind": "method_transfer",
+      "title": "Metadata-only target ranking heuristic",
+      "date": "2026-10-26",
+      "commit": "57d7e8d09715d4d3933b93c0ccd31d067fd8ae8a",
+      "artifact": "discovery/ranking.py",
+      "method": "Declared weights over metadata evidence divided by a pre-search CPU estimate. Detection outcomes are forbidden inputs.",
+      "findings": {
+        "weights": {"independent_missions": 4.0, "independent_reductions": 2.0, "preregistered_revisit": 5.0,
+                    "public_rv_coverage": 3.0, "gaia_companion_evidence": 3.0,
+                    "known_host_residual_search": 2.0, "multi_year_baseline": 2.0},
+        "interpretation": "Uncalibrated metadata heuristic per estimated CPU second"
+      },
+      "conclusion": "Deterministic and explainable, but not a calibrated probability of discovery.",
+      "limitations": ["No calibration of the weights against outcomes.", "Depends on evidence receipts for every feature."],
+      "reuse": "The information-gain factors in the collective scheduler follow the same discipline: declared weights, detection outcomes excluded, no calibrated-probability claim."
+    },
+    {
+      "id": "ext.signal-contract.v1",
+      "kind": "method_transfer",
+      "title": "Common multi-mission signal contract",
+      "date": "2026-11-27",
+      "commit": "57d7e8d09715d4d3933b93c0ccd31d067fd8ae8a",
+      "artifact": "discovery/federation.py",
+      "method": "Mission, method, identifiers, coordinates, units, observations, provenance, scientific status and limitations kept separate, with missing measurements explicit.",
+      "conclusion": "The contract is the reuse boundary for additional missions.",
+      "limitations": ["No additional mission has passed its own falsification programme."],
+      "reuse": "ltd/programs.py already implements this dispatch boundary for the TESS program. The collective registry keeps method identity separate from mission identity for the same reason."
+    }
+  ]
+}
