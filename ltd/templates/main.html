@@ -7,7 +7,7 @@
   <title>{% if title %}{{ title }} | {% endif %}Left to Discover</title>
   <link rel="icon" type="image/svg+xml" sizes="any" href="/static/favicon.svg">
   <link rel="stylesheet" href="/static/site.css">
-  {% if page == 'home' %}<link rel="stylesheet" href="/static/tess-scale.css">{% endif %}
+  {% if page == 'home' %}<link rel="stylesheet" href="/static/tess-scale.css?v={{ scale.asset_version }}">{% endif %}
   <script type="module" src="/static/site.js"></script>
 </head>
 <body>

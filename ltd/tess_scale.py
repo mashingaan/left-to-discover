@@ -9,9 +9,11 @@ from __future__ import annotations
 
 import json
 from datetime import date
+from hashlib import sha256
 from pathlib import Path
 
 DATA_PATH = Path(__file__).parent / "data" / "tess-scale.json"
+STYLE_PATH = Path(__file__).parent / "static" / "tess-scale.css"
 STATUSES = frozenset({"confirmed", "estimate", "projection", "unavailable"})
 COMPARISON_IDS = ("searchable", "observed", "investigated", "still_left")
 DISPOSITIONS = ("toi_confirmed", "toi_candidates", "toi_false_positives",
@@ -51,6 +53,15 @@ def _format_text(text: str, inputs: dict, derived: dict) -> str:
         return text.format(**values)
     except KeyError as error:
         raise ValueError(f"Unknown placeholder {error.args[0]!r} in TESS scale text") from error
+
+
+def asset_version() -> str:
+    """Short digest of the section stylesheet for cache-busted links.
+
+    Static files are served with a multi-hour ``max-age`` and no revalidation, so a
+    stylesheet fix would otherwise stay invisible behind the CDN cache.
+    """
+    return sha256(STYLE_PATH.read_bytes()).hexdigest()[:10]
 
 
 def load(path: Path | str = DATA_PATH) -> dict:
@@ -131,10 +142,19 @@ def load(path: Path | str = DATA_PATH) -> dict:
         share = row["value"] / maximum * 100
         row["pct"] = round(share, 2)
         row["pct_label"] = f"{share:.1f}%" if share >= 1 else f"{share:.2f}%"
+        # Bars are drawn as SVG geometry so no inline style is needed; the production
+        # Content-Security-Policy blocks style attributes. Sub-pixel shares are drawn at a
+        # hairline so the bar stays visible, while the label keeps the exact percentage.
+        row["bar_width"] = f"{max(share, 0.25):.2f}"
         row["aria"] = f"{row['label']}: {row['display']}, {row['pct_label']} of the catalog, {row['status_label'].lower()}. {row['note']}"
         check_sources(row)
 
-    comparison["ticks"] = [{"pct": tick, "label": f"{tick}%"} for tick in comparison.get("ticks", [])]
+    # The axis draws its five labels from four equal columns plus an end-pinned last
+    # label, so a different tick set would misplace them. Keep the contract explicit.
+    ticks = comparison.get("ticks", [])
+    if len(ticks) != 5 or ticks != [0, 25, 50, 75, 100]:
+        raise ValueError("TESS scale comparison ticks must be 0, 25, 50, 75, 100")
+    comparison["ticks"] = [{"pct": tick, "label": f"{tick}%"} for tick in ticks]
 
     callout = data.get("callout")
     if not isinstance(callout, dict):
@@ -158,4 +178,5 @@ def load(path: Path | str = DATA_PATH) -> dict:
     hook["closing"] = _format_text(hook["closing"], inputs, derived)
 
     data["updated_label"] = date.fromisoformat(data["updated"]).strftime("%d %B %Y")
+    data["asset_version"] = asset_version()
     return data

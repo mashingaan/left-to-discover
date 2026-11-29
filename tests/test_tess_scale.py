@@ -35,6 +35,26 @@ def test_comparison_is_a_share_of_one_catalog(scale):
         assert row["status"] in tess_scale.STATUSES
 
 
+def test_bars_are_drawn_as_geometry_not_percentages(scale):
+    for row in scale["comparison"]["rows"]:
+        width = float(row["bar_width"])
+        assert 0 < width <= 100
+        if row["pct"] >= 1:
+            assert width == pytest.approx(row["pct"], abs=0.01)
+        else:
+            assert width == pytest.approx(0.25)
+
+
+def test_axis_ticks_match_the_layout_contract(scale):
+    assert [tick["pct"] for tick in scale["comparison"]["ticks"]] == [0, 25, 50, 75, 100]
+
+
+def test_stylesheet_link_is_cache_busted(scale):
+    assert len(scale["asset_version"]) == 10
+    assert scale["asset_version"] == tess_scale.asset_version()
+    assert tess_scale.STYLE_PATH.is_file()
+
+
 def test_still_left_is_the_catalog_minus_investigated_hosts(scale):
     inputs = scale["inputs"]
     still_left = next(row for row in scale["comparison"]["rows"] if row["id"] == "still_left")
@@ -70,3 +90,22 @@ def test_section_renders_all_four_stages(scale):
     assert "{" not in html
     assert html.count('class="scale-metric"') == len(scale["metrics"])
     assert "scale-tag-estimate" in html
+
+
+def test_section_uses_no_inline_styles(scale):
+    """The deployed site sends ``default-src 'self'``, which blocks style attributes.
+
+    Inline styles silently render every bar at full width and stack the axis ticks,
+    so the section must carry its geometry in SVG attributes and static CSS.
+    """
+    from jinja2 import Environment, FileSystemLoader, select_autoescape
+
+    env = Environment(
+        loader=FileSystemLoader(tess_scale.DATA_PATH.parents[1] / "templates"),
+        autoescape=select_autoescape(["html"]),
+    )
+    html = env.get_template("_tess_scale.html").render(scale=scale)
+    assert 'style="' not in html
+    assert "<svg" in html and 'preserveAspectRatio="none"' in html
+    for row in scale["comparison"]["rows"]:
+        assert f'width="{row["bar_width"]}"' in html
