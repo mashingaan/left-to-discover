@@ -133,15 +133,15 @@
    "trials": 60,
    "screened": 0.9167,
    "period_matched": 0.95,
-   "recovered": 0.8667,
-   "verified": 0.85
+   "recovered": 0.9167,
+   "verified": 0.9
   },
   "1000": {
    "trials": 60,
    "screened": 1.0,
    "period_matched": 0.9833,
-   "recovered": 0.85,
-   "verified": 0.85
+   "recovered": 0.9833,
+   "verified": 0.9833
   }
  },
  "trials": {
@@ -8207,7 +8207,7 @@
    {
     "depth_ppm": 500.0,
     "index": 8,
-    "classification": "false_positive_review",
+    "classification": "transit_like_signal",
     "truth": {
      "period_days": 0.8,
      "epoch_btjd": 0.2271978158714946,
@@ -8219,8 +8219,8 @@
     "events": 68,
     "period_matched": true,
     "screened": true,
-    "recovered": false,
-    "verified": false
+    "recovered": true,
+    "verified": true
    },
    {
     "depth_ppm": 500.0,
@@ -8855,7 +8855,7 @@
    {
     "depth_ppm": 500.0,
     "index": 44,
-    "classification": "false_positive_review",
+    "classification": "transit_like_signal",
     "truth": {
      "period_days": 0.8,
      "epoch_btjd": 0.7923046837445202,
@@ -8867,8 +8867,8 @@
     "events": 68,
     "period_matched": true,
     "screened": true,
-    "recovered": false,
-    "verified": false
+    "recovered": true,
+    "verified": true
    },
    {
     "depth_ppm": 500.0,
@@ -9071,7 +9071,7 @@
    {
     "depth_ppm": 500.0,
     "index": 56,
-    "classification": "false_positive_review",
+    "classification": "transit_like_signal",
     "truth": {
      "period_days": 0.8,
      "epoch_btjd": 0.7783213261477978,
@@ -9083,8 +9083,8 @@
     "events": 68,
     "period_matched": true,
     "screened": true,
-    "recovered": false,
-    "verified": false
+    "recovered": true,
+    "verified": true
    },
    {
     "depth_ppm": 500.0,
@@ -9215,7 +9215,7 @@
    {
     "depth_ppm": 1000.0,
     "index": 4,
-    "classification": "false_positive_review",
+    "classification": "transit_like_signal",
     "truth": {
      "period_days": 0.8,
      "epoch_btjd": 0.6921824764241455,
@@ -9227,8 +9227,8 @@
     "events": 67,
     "period_matched": true,
     "screened": true,
-    "recovered": false,
-    "verified": false
+    "recovered": true,
+    "verified": true
    },
    {
     "depth_ppm": 1000.0,
@@ -9287,7 +9287,7 @@
    {
     "depth_ppm": 1000.0,
     "index": 8,
-    "classification": "false_positive_review",
+    "classification": "transit_like_signal",
     "truth": {
      "period_days": 0.8,
      "epoch_btjd": 0.2271978158714946,
@@ -9299,8 +9299,8 @@
     "events": 68,
     "period_matched": true,
     "screened": true,
-    "recovered": false,
-    "verified": false
+    "recovered": true,
+    "verified": true
    },
    {
     "depth_ppm": 1000.0,
@@ -9503,7 +9503,7 @@
    {
     "depth_ppm": 1000.0,
     "index": 20,
-    "classification": "false_positive_review",
+    "classification": "transit_like_signal",
     "truth": {
      "period_days": 0.8,
      "epoch_btjd": 0.6771958733977387,
@@ -9515,8 +9515,8 @@
     "events": 67,
     "period_matched": true,
     "screened": true,
-    "recovered": false,
-    "verified": false
+    "recovered": true,
+    "verified": true
    },
    {
     "depth_ppm": 1000.0,
@@ -9647,7 +9647,7 @@
    {
     "depth_ppm": 1000.0,
     "index": 28,
-    "classification": "false_positive_review",
+    "classification": "transit_like_signal",
     "truth": {
      "period_days": 0.8,
      "epoch_btjd": 0.5008465954029463,
@@ -9659,8 +9659,8 @@
     "events": 68,
     "period_matched": true,
     "screened": true,
-    "recovered": false,
-    "verified": false
+    "recovered": true,
+    "verified": true
    },
    {
     "depth_ppm": 1000.0,
@@ -9719,7 +9719,7 @@
    {
     "depth_ppm": 1000.0,
     "index": 32,
-    "classification": "false_positive_review",
+    "classification": "transit_like_signal",
     "truth": {
      "period_days": 0.8,
      "epoch_btjd": 0.4836126344255484,
@@ -9731,8 +9731,8 @@
     "events": 68,
     "period_matched": true,
     "screened": true,
-    "recovered": false,
-    "verified": false
+    "recovered": true,
+    "verified": true
    },
    {
     "depth_ppm": 1000.0,
@@ -9863,7 +9863,7 @@
    {
     "depth_ppm": 1000.0,
     "index": 40,
-    "classification": "false_positive_review",
+    "classification": "transit_like_signal",
     "truth": {
      "period_days": 0.8,
      "epoch_btjd": 0.0018340465537773022,
@@ -9875,8 +9875,8 @@
     "events": 68,
     "period_matched": true,
     "screened": true,
-    "recovered": false,
-    "verified": false
+    "recovered": true,
+    "verified": true
    },
    {
     "depth_ppm": 1000.0,
@@ -9935,7 +9935,7 @@
    {
     "depth_ppm": 1000.0,
     "index": 44,
-    "classification": "false_positive_review",
+    "classification": "transit_like_signal",
     "truth": {
      "period_days": 0.8,
      "epoch_btjd": 0.7923046837445202,
@@ -9947,8 +9947,8 @@
     "events": 68,
     "period_matched": true,
     "screened": true,
-    "recovered": false,
-    "verified": false
+    "recovered": true,
+    "verified": true
    },
    {
     "depth_ppm": 1000.0,
@@ -10151,7 +10151,7 @@
    {
     "depth_ppm": 1000.0,
     "index": 56,
-    "classification": "false_positive_review",
+    "classification": "transit_like_signal",
     "truth": {
      "period_days": 0.8,
      "epoch_btjd": 0.7783213261477978,
@@ -10163,8 +10163,8 @@
     "events": 68,
     "period_matched": true,
     "screened": true,
-    "recovered": false,
-    "verified": false
+    "recovered": true,
+    "verified": true
    },
    {
     "depth_ppm": 1000.0,
