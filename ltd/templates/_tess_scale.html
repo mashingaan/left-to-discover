@@ -1,0 +1,125 @@
+<section class="scale-section" aria-labelledby="scale-title">
+  <header class="scale-head">
+    <div class="scale-head-copy">
+      <p class="overline"><i class="signal-mark" aria-hidden="true"></i>{{ scale.overline }}</p>
+      <h2 id="scale-title">{{ scale.headline }}</h2>
+    </div>
+    <div class="scale-intro">
+      {% for paragraph in scale.intro %}<p>{{ paragraph }}</p>{% endfor %}
+      <p class="scale-legend">
+        <span><span class="scale-tag scale-tag-confirmed">{{ scale.statuses.confirmed.label }}</span> reported by the cited source</span>
+        <span><span class="scale-tag scale-tag-estimate">{{ scale.statuses.estimate.label }}</span> derived from confirmed inputs</span>
+      </p>
+    </div>
+  </header>
+
+  <dl class="scale-metrics" aria-label="TESS search-space metrics">
+    {% for metric in scale.metrics %}
+    <div class="scale-metric">
+      <dt class="scale-metric-label">{{ metric.label }}</dt>
+      <dd>
+        <span class="scale-metric-value">{{ metric.display }}</span>
+        <span class="scale-tag scale-tag-{{ metric.status }}">{{ metric.status_label }}</span>
+        <span class="scale-metric-note">{{ metric.note }}</span>
+      </dd>
+    </div>
+    {% endfor %}
+  </dl>
+
+  <figure class="scale-figure">
+    <div class="scale-figure-head">
+      <h3>{{ scale.comparison.title }}</h3>
+      <span>{{ scale.comparison.scale_label }}</span>
+    </div>
+    <div class="scale-chart">
+      <div class="scale-axis" aria-hidden="true">
+        <span></span>
+        <div class="scale-axis-track">
+          {% for tick in scale.comparison.ticks %}
+          <span class="scale-axis-tick" style="left: {{ tick.pct }}%">{{ tick.label }}</span>
+          {% endfor %}
+        </div>
+        <span></span>
+      </div>
+      <div class="scale-rows" role="list" aria-label="Share of the searchable catalog by stage">
+        {% for row in scale.comparison.rows %}
+        <div class="scale-row" role="listitem" aria-label="{{ row.aria }}">
+          <div class="scale-row-head">
+            <span class="scale-row-label">{{ row.label }}</span>
+            <span class="scale-tag scale-tag-{{ row.status }}">{{ row.status_label }}</span>
+          </div>
+          <div class="scale-row-bar" aria-hidden="true">
+            <span class="scale-row-fill scale-row-fill-{{ row.id|replace('_', '-') }}" style="width: {{ row.pct }}%"></span>
+          </div>
+          <div class="scale-row-value">{{ row.display }}<span class="scale-row-pct">{{ row.pct_label }}</span></div>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+    <figcaption class="scale-figure-foot">
+      <p>{{ scale.comparison.caption }}</p>
+      <p class="scale-figure-note">{{ scale.comparison.note }}</p>
+    </figcaption>
+  </figure>
+
+  <section class="scale-hook" aria-labelledby="scale-hook-title">
+    <h3 class="scale-hook-kicker" id="scale-hook-title">{{ scale.hook.kicker }}</h3>
+    <ul class="scale-hook-lines">
+      {% for line in scale.hook.lines %}
+      <li class="scale-hook-line">
+        <span class="scale-hook-value">{{ line.value }}</span>
+        <p>{{ line.text }}</p>
+        <span class="scale-tag scale-tag-{{ line.status }}">{{ line.status_label }}</span>
+      </li>
+      {% endfor %}
+    </ul>
+    <p class="scale-hook-closing">{{ scale.hook.closing }}</p>
+  </section>
+
+  <section class="scale-why" aria-labelledby="scale-why-title">
+    <div>
+      <h3 id="scale-why-title">{{ scale.why.title }}</h3>
+      {% for paragraph in scale.why.paragraphs %}<p>{{ paragraph }}</p>{% endfor %}
+    </div>
+    <aside class="scale-callout" aria-label="Derived search-space ratio">
+      <strong>{{ scale.callout.value }}</strong>
+      <span>{{ scale.callout.label }}</span>
+      <p>{{ scale.callout.note }}</p>
+      <span class="scale-tag scale-tag-estimate">{{ scale.callout.status_label }}</span>
+    </aside>
+  </section>
+
+  <section class="scale-opportunity" aria-labelledby="scale-opportunity-title">
+    <h3 id="scale-opportunity-title">{{ scale.opportunity.title }}</h3>
+    <p class="scale-opportunity-intro">{{ scale.opportunity.intro }}</p>
+    <ol class="scale-steps">
+      {% for step in scale.opportunity.steps %}
+      <li class="scale-step">
+        <span class="scale-step-number">{{ "%02d"|format(loop.index) }}</span>
+        <h4>{{ step.title }}</h4>
+        <p>{{ step.text }}</p>
+      </li>
+      {% endfor %}
+    </ol>
+    <div class="scale-actions">
+      <a class="join-link" href="{{ scale.opportunity.cta.href }}">{{ scale.opportunity.cta.label }} <span class="join-arrow" aria-hidden="true">↗</span></a>
+      <a href="{{ scale.opportunity.secondary.href }}">{{ scale.opportunity.secondary.label }}</a>
+    </div>
+  </section>
+
+  <details class="scale-sources">
+    <summary>{{ scale.sources_title }}</summary>
+    <ul class="scale-source-list">
+      {% for source in scale.sources %}
+      <li><a href="{{ source.url }}" rel="external noopener">{{ source.name }}</a> — {{ source.detail }}
+        <span class="scale-source-date">Accessed {{ source.accessed }}</span></li>
+      {% endfor %}
+    </ul>
+    <dl class="scale-definitions">
+      {% for item in scale.definitions %}
+      <div><dt>{{ item.term }}</dt><dd>{{ item.definition }}</dd></div>
+      {% endfor %}
+    </dl>
+    <p class="scale-updated">Data checked {{ scale.updated_label }}. Live archive counts can change after that date.</p>
+  </details>
+</section>

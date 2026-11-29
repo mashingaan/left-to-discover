@@ -20,6 +20,7 @@ from markupsafe import Markup
 from sqlalchemy import func, select
 
 from . import allocation, ephemeris_audit, literature, methodology, qr, sponsorship, sponsors, store as db
+from . import tess_scale
 from .api import follow_up_records, overview
 
 BASE = Path(__file__).parent
@@ -188,7 +189,8 @@ def home(request: Request):
     with request.app.state.store.engine.connect() as conn:
         return render(request, "home", stats=overview(conn), targets=page_targets(conn, limit=150),
                       reports=results(conn, limit=3, include_methods=False),
-                      public_labels=PUBLIC_RESULT_LABELS, sponsor_band=sponsors.band(conn, config))
+                      public_labels=PUBLIC_RESULT_LABELS, sponsor_band=sponsors.band(conn, config),
+                      scale=tess_scale.load())
 
 
 @site.get("/support")

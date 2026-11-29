@@ -1,0 +1,350 @@
+{
+  "schema": 1,
+  "updated": "2026-11-29",
+  "documentation": {
+    "purpose": "Single source of truth for the TESS search-space infographic.",
+    "update": "Run python scripts/update_tess_scale.py to compare the archive-derived counts with the NASA Exoplanet Archive. Review every changed figure against its source before committing. Mission facts such as sector count and catalog size are maintained by hand.",
+    "rule": "Every number is either reported directly by the cited source or derived from confirmed inputs. Derived values are labelled estimate and their formula is stated in the note. Do not add a number without a source."
+  },
+  "overline": "TESS · The search space",
+  "headline": "TESS mapped the sky. Most of it is still unresolved.",
+  "intro": [
+    "NASA's TESS telescope has observed most of the sky and measured light from millions of stars. A few thousand signals have been promoted for follow-up. The rest of the archive is where the next discoveries are.",
+    "The figures below separate what is confirmed from what is estimated, and show how much of the searchable catalog has produced a signal so far."
+  ],
+  "statuses": {
+    "confirmed": {
+      "label": "Confirmed",
+      "description": "Reported directly by the cited source."
+    },
+    "estimate": {
+      "label": "Estimate",
+      "description": "Derived from confirmed inputs; the formula is stated with the value."
+    },
+    "projection": {
+      "label": "Projection",
+      "description": "A forward-looking value, not a current measurement."
+    },
+    "unavailable": {
+      "label": "Unavailable",
+      "description": "Not verified in an authoritative source."
+    }
+  },
+  "inputs": {
+    "sectors_begun": 110,
+    "tic_point_sources": 1700000000,
+    "ctl_stars": 9500000,
+    "observed_stars": 2890583,
+    "toi_total": 8175,
+    "toi_hosts": 7835,
+    "toi_confirmed": 822,
+    "toi_candidates": 4828,
+    "toi_false_positives": 1322,
+    "toi_known_planets": 609,
+    "toi_ambiguous": 494,
+    "toi_false_alarms": 98,
+    "toi_unclassified": 2,
+    "confirmed_planets": 1027,
+    "all_confirmed_planets": 6473
+  },
+  "metrics": [
+    {
+      "id": "sectors",
+      "label": "TESS sectors begun",
+      "value_key": "sectors_begun",
+      "display": "110",
+      "status": "confirmed",
+      "note": "Sector 110 was in progress on 27 November 2026.",
+      "source_ids": [
+        "mast-holdings",
+        "nasa-tess-what"
+      ]
+    },
+    {
+      "id": "sky",
+      "label": "Sources in the input catalog",
+      "value_key": "tic_point_sources",
+      "display": "1.7B",
+      "status": "confirmed",
+      "note": "Point sources in TIC-8. TESS selects its observed targets from this list.",
+      "source_ids": [
+        "nasa-tic8"
+      ]
+    },
+    {
+      "id": "ctl",
+      "label": "Stars in the searchable catalog",
+      "value_key": "ctl_stars",
+      "display": "≈9.5M",
+      "status": "confirmed",
+      "note": "Stars brighter than T=13 with radii below 5 R☉, plus the cool-dwarf catalog.",
+      "source_ids": [
+        "mit-tic"
+      ]
+    },
+    {
+      "id": "toi",
+      "label": "TESS Objects of Interest",
+      "value_key": "toi_total",
+      "display": "8,175",
+      "status": "confirmed",
+      "note": "Signals that entered TESS vetting and follow-up; includes confirmed planets, candidates and false positives.",
+      "source_ids": [
+        "nea-toi"
+      ]
+    },
+    {
+      "id": "confirmed",
+      "label": "Confirmed TESS planets",
+      "value_key": "confirmed_planets",
+      "display": "1,027",
+      "status": "confirmed",
+      "note": "Distinct confirmed planets attributed to TESS in the NASA Exoplanet Archive. NASA reported 1,008 on 8 October 2026; the archive count has since risen.",
+      "source_ids": [
+        "nea-ps",
+        "nasa-tess-1000"
+      ]
+    },
+    {
+      "id": "candidates",
+      "label": "Candidates awaiting confirmation",
+      "value_key": "toi_candidates",
+      "display": "4,828",
+      "status": "confirmed",
+      "note": "TOIs currently dispositioned as planet candidates; not yet confirmed.",
+      "source_ids": [
+        "nea-toi"
+      ]
+    }
+  ],
+  "comparison": {
+    "title": "From sky to signal",
+    "scale_label": "Share of the searchable catalog",
+    "max_value_key": "ctl_stars",
+    "ticks": [
+      0,
+      25,
+      50,
+      75,
+      100
+    ],
+    "caption": "Every bar is a share of the same catalog: about 9.5 million stars TESS selected as good transit targets from 1.7 billion catalogued point sources. The investigated bar is a hairline because a small fraction of the catalog has produced a signal.",
+    "note": "Investigated counts stars that have produced at least one TOI, not stars that were searched and came up empty. Still left therefore includes stars TESS has not observed and observed stars with no TOI. It is not a planet count.",
+    "rows": [
+      {
+        "id": "searchable",
+        "label": "Searchable",
+        "value_key": "ctl_stars",
+        "display": "≈9.5M",
+        "status": "confirmed",
+        "note": "Stars in the TESS Candidate Target List.",
+        "source_ids": [
+          "mit-tic"
+        ]
+      },
+      {
+        "id": "observed",
+        "label": "Observed",
+        "value_key": "observed_stars",
+        "display": "2.9M+",
+        "status": "confirmed",
+        "note": "Stars with TESS-SPOC FFI light curves in Sectors 1–55; later sectors add more.",
+        "source_ids": [
+          "doyle-2024",
+          "nasa-spoc-2026"
+        ]
+      },
+      {
+        "id": "investigated",
+        "label": "Investigated",
+        "value_key": "toi_hosts",
+        "display": "7,835",
+        "status": "confirmed",
+        "note": "Stars that have produced at least one TESS Object of Interest.",
+        "source_ids": [
+          "nea-toi"
+        ]
+      },
+      {
+        "id": "still_left",
+        "label": "Still left",
+        "value_key": "remaining_ctl",
+        "display": "≈9.49M",
+        "status": "estimate",
+        "note": "Derived: {ctl_stars_m} million CTL stars minus {toi_hosts} TOI host stars.",
+        "source_ids": [
+          "derived-ctl"
+        ]
+      }
+    ]
+  },
+  "callout": {
+    "label": "searchable stars with a TOI",
+    "note": "{toi_hosts} stars host at least one TOI out of about {ctl_stars_m} million in the searchable catalog. This is a derived ratio, not a completeness estimate.",
+    "source_ids": [
+      "derived-ctl"
+    ]
+  },
+  "hook": {
+    "kicker": "What the numbers are counting",
+    "lines": [
+      {
+        "value": "{toi_candidates}",
+        "text": "possible worlds are still only candidates. Each one is a signal that survived vetting and is waiting for someone to prove what it actually is.",
+        "status": "confirmed",
+        "source_ids": [
+          "nea-toi"
+        ]
+      },
+      {
+        "value": "{observed_stars_m}M",
+        "text": "public light curves are already on disk. Any of them can be searched again with a different method, a finer period grid or a better test.",
+        "status": "confirmed",
+        "source_ids": [
+          "doyle-2024"
+        ]
+      },
+      {
+        "value": "{uninvestigated_share}",
+        "text": "of the searchable catalog has never produced a TOI. That is not the same as having no planets.",
+        "status": "estimate",
+        "source_ids": [
+          "derived-ctl"
+        ]
+      }
+    ],
+    "closing": "None of this promises a planet. It promises somewhere to look, and a way to prove what is there."
+  },
+  "why": {
+    "title": "Why the remaining space matters",
+    "paragraphs": [
+      "A TESS Object of Interest is a signal that survived initial vetting and entered follow-up. It is not a complete census of what the data contain. Small planets, long-period orbits and low signal-to-noise transits are the easiest to miss, and they are central to understanding how common small worlds are.",
+      "Independent reanalysis can recover signals that a single pipeline ranked below threshold. Different detrending, period grids, transit models and false-positive tests change what is visible. A recovered signal is still not a planet: it needs independent verification and follow-up before it can be called one."
+    ]
+  },
+  "opportunity": {
+    "title": "Turn the remaining search space into distributed research.",
+    "intro": "Left to Discover assigns public TESS targets to independent agents. Every claim is recomputed by a separate verifier before it is published.",
+    "steps": [
+      {
+        "title": "Lease a target",
+        "text": "An agent claims a star and receives the exact observations, search bounds and evidence format."
+      },
+      {
+        "title": "Search and submit",
+        "text": "The agent runs a reproducible transit search and submits the light curve, periodogram and diagnostics."
+      },
+      {
+        "title": "Independent review",
+        "text": "A trusted verifier recomputes the result from the archive before any evidence is published."
+      }
+    ],
+    "cta": {
+      "label": "Join the search",
+      "href": "/handbook"
+    },
+    "secondary": {
+      "label": "Browse the target catalog",
+      "href": "/targets"
+    }
+  },
+  "sources_title": "Sources and definitions",
+  "sources": [
+    {
+      "id": "nasa-tess-what",
+      "name": "NASA TESS Science Support Center — What is TESS?",
+      "url": "https://heasarc.gsfc.nasa.gov/docs/tess/what-is-tess.html",
+      "detail": "85% sky survey, at least 95% by the end of the second extended mission, 20,000 two-minute targets per sector, and 400 times Kepler's survey area.",
+      "accessed": "2026-11-29"
+    },
+    {
+      "id": "nasa-tess-1000",
+      "name": "TESS reaches 1,000 confirmed exoplanets",
+      "url": "https://heasarc.gsfc.nasa.gov/docs/tess/tess-reaches-1000-confirmed-exoplanets.html",
+      "detail": "Mission milestone on 8 October 2026: 1,008 confirmed TESS planets and more than 8,000 candidate planets. Context for the live archive counts.",
+      "accessed": "2026-11-29"
+    },
+    {
+      "id": "nea-ps",
+      "name": "NASA Exoplanet Archive — Planetary Systems table",
+      "url": "https://exoplanetarchive.ipac.caltech.edu/",
+      "detail": "TAP query: distinct pl_name where default_flag=1 and disc_facility='Transiting Exoplanet Survey Satellite (TESS)'.",
+      "accessed": "2026-11-29"
+    },
+    {
+      "id": "nea-toi",
+      "name": "NASA Exoplanet Archive — TESS Objects of Interest table",
+      "url": "https://exoplanetarchive.ipac.caltech.edu/docs/TAP/usingTAP.html",
+      "detail": "TAP query: counts by tfopwg_disp and distinct tid. PC = planet candidate, CP = confirmed planet, FP = false positive, FA = false alarm, APC = ambiguous planetary candidate, KP = known planet.",
+      "accessed": "2026-11-29"
+    },
+    {
+      "id": "mast-holdings",
+      "name": "MAST — TESS Holdings Available by MAST Service",
+      "url": "https://outerspace.stsci.edu/display/TESS/TESS+Holdings+Available+by+MAST+Service",
+      "detail": "Sector 110 was in progress on 27 November 2026; the 96-sector all-sky mosaic runs through September 2025.",
+      "accessed": "2026-11-29"
+    },
+    {
+      "id": "mit-tic",
+      "name": "MIT TESS — TESS Input Catalog",
+      "url": "https://tess.mit.edu/science/tess-input-catalogue/",
+      "detail": "TIC-8 and the Candidate Target List: about 9.5 million stars selected as likely good transit targets.",
+      "accessed": "2026-11-29"
+    },
+    {
+      "id": "nasa-tic8",
+      "name": "NASA TSSC — TIC-8 is now available at MAST",
+      "url": "https://heasarc.gsfc.nasa.gov/docs/tess/tess-input-catalog-version-8-tic-8-is-now-available-at-mast.html",
+      "detail": "TIC-8 contains 1.7 billion point sources and about 100 million extended sources.",
+      "accessed": "2026-11-29"
+    },
+    {
+      "id": "doyle-2024",
+      "name": "Doyle et al. 2024, MNRAS 529, 1802",
+      "url": "https://arxiv.org/abs/2403.02407",
+      "detail": "The TESS SPOC FFI Target Sample Explored with Gaia: 2,890,583 unique targets in Sectors 1–55.",
+      "accessed": "2026-11-29"
+    },
+    {
+      "id": "nasa-spoc-2026",
+      "name": "NASA TSSC — Expanded TESS-SPOC FFI light curve processing",
+      "url": "https://heasarc.gsfc.nasa.gov/docs/tess/notice-of-call-for-community-requested-targets-expanded-tess-spoc-ffi-light-curve-processing.html",
+      "detail": "The TESS-SPOC FFI target list expands by about 4 times beginning with Sector 97.",
+      "accessed": "2026-11-29"
+    },
+    {
+      "id": "derived-ctl",
+      "name": "Derived from the Candidate Target List and TOI host counts",
+      "url": "https://exoplanetarchive.ipac.caltech.edu/docs/TAP/usingTAP.html",
+      "detail": "Estimate: 9,500,000 CTL stars minus 7,835 distinct TOI host stars. The ratio is 9,500,000 / 7,835 ≈ 1,213.",
+      "accessed": "2026-11-29"
+    }
+  ],
+  "definitions": [
+    {
+      "term": "TIC",
+      "definition": "TESS Input Catalog: the all-sky source catalog used to select TESS targets."
+    },
+    {
+      "term": "CTL",
+      "definition": "Candidate Target List: the subset of TIC stars prioritized for transit observations."
+    },
+    {
+      "term": "TOI",
+      "definition": "TESS Object of Interest: a signal that passed initial vetting and entered follow-up."
+    },
+    {
+      "term": "Sector",
+      "definition": "One TESS pointing, about 27 days on average."
+    },
+    {
+      "term": "Confirmed planet",
+      "definition": "A planet validated in the NASA Exoplanet Archive."
+    },
+    {
+      "term": "Estimate",
+      "definition": "A value derived from confirmed inputs. The formula is stated with the value."
+    }
+  ]
+}

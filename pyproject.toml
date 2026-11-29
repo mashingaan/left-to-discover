@@ -24,7 +24,7 @@ ltd = "ltd.cli:main"
 
 [tool.setuptools.package-data]
 ltd = ["templates/*.html", "templates/*.txt", "static/*", "data/control-study/*.json",
-       "data/control-study/analysis-source.zip", "data/sponsorship.json"]
+       "data/control-study/analysis-source.zip", "data/sponsorship.json", "data/tess-scale.json"]
 
 [tool.setuptools.packages.find]
 include = ["ltd"]
