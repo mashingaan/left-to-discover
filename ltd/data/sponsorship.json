@@ -315,7 +315,7 @@
       "min_confirmations": 1,
       "explorer": {
         "provider": "evm-rpc",
-        "endpoint": "https://mainnet.optimism.io"
+        "endpoint": "https://optimism-rpc.publicnode.com"
       },
       "chain_id": 10
     },
@@ -334,7 +334,7 @@
       "min_confirmations": 1,
       "explorer": {
         "provider": "evm-rpc",
-        "endpoint": "https://mainnet.optimism.io"
+        "endpoint": "https://optimism-rpc.publicnode.com"
       },
       "chain_id": 10
     },
@@ -353,7 +353,7 @@
       "min_confirmations": 1,
       "explorer": {
         "provider": "evm-rpc",
-        "endpoint": "https://polygon-rpc.com"
+        "endpoint": "https://polygon-bor-rpc.publicnode.com"
       },
       "chain_id": 137
     },
@@ -372,7 +372,7 @@
       "min_confirmations": 1,
       "explorer": {
         "provider": "evm-rpc",
-        "endpoint": "https://polygon-rpc.com"
+        "endpoint": "https://polygon-bor-rpc.publicnode.com"
       },
       "chain_id": 137
     },
