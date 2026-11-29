@@ -281,14 +281,22 @@ def neighborhood(rows, ra, dec):
             "possibly_truncated": len(rows) >= 151, "neighbors": sorted(neighbors, key=lambda row: row["arcsec"])[:40]}
 
 
+def out_of_transit(delta, duration, period):
+    """An out-of-transit band beside a phase center, disjoint from that eclipse."""
+    return (np.abs(delta) > duration) & (np.abs(delta) < min(4 * duration, 0.35 * period))
+
+
 def diagnostics(t, y, dy, s, sector):
     p, e, d = s["period_days"], s["epoch_btjd"], s["duration_days"]
     delta = phase(t, p, e)
     events = np.rint((t - e) / p).astype(int)
     inside = np.abs(delta) < d / 2
-    reference = (np.abs(delta) > d) & (np.abs(delta) < min(4 * d, 0.35 * p))
+    reference = out_of_transit(delta, d, p)
     depths = [band_depth(y, inside & (events % 2 == parity), reference) for parity in (0, 1)]
-    secondary = band_depth(y, np.abs(phase(t, p, e + p / 2)) < d / 2, reference)
+    # The secondary must be compared with the sky beside it, not beside the primary.
+    # A primary-side reference turns an ordinary phase curve into a fake eclipse.
+    secondary_delta = phase(t, p, e + p / 2)
+    secondary = band_depth(y, np.abs(secondary_delta) < d / 2, out_of_transit(secondary_delta, d, p))
     sectors = {str(int(k)): band_depth(y, inside & (sector == k), reference & (sector == k)) for k in np.unique(sector)}
     orbits, counts = np.unique(events[inside], return_counts=True)
     covered_centers = e + p * orbits[counts >= 3]
