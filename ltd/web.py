@@ -16,6 +16,7 @@ from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import FileResponse, HTMLResponse, PlainTextResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
 from jinja2 import Environment, FileSystemLoader, select_autoescape
+from markupsafe import Markup
 from sqlalchemy import func, select
 
 from . import allocation, ephemeris_audit, literature, methodology, qr, sponsorship, sponsors, store as db
@@ -64,8 +65,22 @@ LABELS = {
     "methodology_reproduced": "Detrending benchmark reproduced",
     "methodology_not_reproduced": "Detrending benchmark did not reproduce",
 }
-NAV = (("Targets", "/targets"), ("Results", "/results"), ("Sky map", "/sky"), ("Activity", "/activity"),
-       ("Methods", "/programs"), ("Support", "/support"))
+PLANET_SIGNALS = {
+    "follow_up_required": "Needs another check",
+    "reproduced_transit_signal": "Signal seen again",
+}
+PUBLIC_RESULT_LABELS = {
+    **PLANET_SIGNALS,
+    "known_planet_benchmark": "Known planet found in the data",
+    "no_significant_signal": "No convincing signal found",
+    "timing_consistent": "Planet crossings matched predictions",
+    "timing_variation": "Planet crossings shifted over time",
+    "ephemeris_not_reproduced": "Repeat check did not match",
+    "signal_not_reproduced": "Repeat check did not match",
+    "false_positive_review": "Checking other causes of a signal",
+}
+NAV = (("Stars", "/targets"), ("Results", "/results"), ("Sky map", "/sky"),
+       ("Activity", "/activity"), ("Methods", "/programs"), ("Support", "/support"))
 MORE = (("Verification", "/verification"), ("False positives", "/false-positives"),
         ("Contributors", "/contributors"), ("Reports", "/reports"), ("Documentation", "/handbook"),
         ("Support", "/support"), ("Sponsors", "/sponsors"))
@@ -87,7 +102,13 @@ def render(request, template, **data):
         public=request.app.state.public_url or str(request.base_url).rstrip("/"), **data))
 
 
-def results(conn, entity=None, contributor=None, limit=50, offset=0, include_methods=True):
+def conflicting_reports(conn, report_ids):
+    audit_ids = [ephemeris_audit.audit_id(report_id) for report_id in report_ids]
+    rows = conn.execute(select(db.history.c.data).where(db.history.c.id.in_(audit_ids))).scalars()
+    return {audit["submission_id"] for audit in rows if audit["disagrees_with_published_review"]}
+
+
+def results(conn, entity=None, contributor=None, limit=50, offset=0, include_methods=True, classification=None):
     t, s, a, e = db.tasks, db.submissions, db.agents, db.entities
     query = select(s, t.c.entity_id, t.c.queue, t.c.variant, a.c.identity, e.c.label).select_from(
         s.join(t, s.c.task_id == t.c.id).join(a, a.c.id == s.c.agent_id).join(e, e.c.id == t.c.entity_id)
@@ -96,12 +117,12 @@ def results(conn, entity=None, contributor=None, limit=50, offset=0, include_met
         query = query.where(t.c.entity_id == entity)
     if contributor is not None:
         query = query.where(s.c.agent_id == contributor)
+    if classification is not None:
+        query = query.where(s.c.verdict["classification"].as_string() == classification)
     if not include_methods:
         query = query.where(t.c.queue != methodology.QUEUE)
     rows = conn.execute(query.order_by(s.c.created.desc()).limit(limit).offset(offset)).mappings().all()
-    review_keys = [ephemeris_audit.audit_id(row["id"]) for row in rows]
-    audit_rows = conn.execute(select(db.history.c.data).where(db.history.c.id.in_(review_keys))).scalars()
-    conflicts = {audit["submission_id"] for audit in audit_rows if audit["disagrees_with_published_review"]}
+    conflicts = conflicting_reports(conn, (row["id"] for row in rows))
     return [{**row, "ephemeris_conflict": row["id"] in conflicts} for row in rows]
 
 
@@ -113,12 +134,14 @@ def page_targets(conn, query="", limit=100, offset=0):
     if not items:
         return []
     rows = conn.execute(t.select().where(t.c.entity_id.in_([item["id"] for item in items]))).mappings()
-    verdicts = select(t.c.entity_id, db.submissions.c.verdict,
-                      func.row_number().over(partition_by=t.c.entity_id, order_by=db.submissions.c.created.desc()).label("ordinal")
-                      ).select_from(t.join(db.submissions, t.c.id == db.submissions.c.task_id)).where(
-                          t.c.entity_id.in_([item["id"] for item in items]), db.submissions.c.state == "published",
-                          t.c.queue != methodology.QUEUE).subquery()
-    reviews = dict(conn.execute(select(verdicts.c.entity_id, verdicts.c.verdict).where(verdicts.c.ordinal == 1)).all())
+    reports = db.submissions
+    verdicts = select(t.c.entity_id, reports.c.id, reports.c.summary, reports.c.verdict, reports.c.state,
+                      func.row_number().over(partition_by=t.c.entity_id, order_by=reports.c.created.desc()).label("ordinal")
+                      ).select_from(t.join(reports, reports.c.task_id == t.c.id)).where(
+                          t.c.entity_id.in_([item["id"] for item in items]),
+                          reports.c.state.in_(("published", "rejected")), t.c.queue != methodology.QUEUE).subquery()
+    reviews = {row.entity_id: row for row in conn.execute(select(verdicts).where(verdicts.c.ordinal == 1))}
+    conflicts = conflicting_reports(conn, (row.id for row in reviews.values()))
     by_entity = {item["id"]: [] for item in items}
     for task in rows:
         by_entity[task["entity_id"]].append(task)
@@ -130,21 +153,30 @@ def page_targets(conn, query="", limit=100, offset=0):
                                  if "sector" in item})
         cohort = next((task["assignment"].get("cohort") for task in tasks if task["queue"] == "discovery"), None)
         state = "Unexplored"
-        if item["id"] in reviews:
-            state = LABELS.get(reviews[item["id"]]["classification"], "Evidence reviewed")
+        review = reviews.get(item["id"])
+        signal_label = None
+        if review:
+            category = review.verdict["classification"]
+            state = LABELS.get(category, "Evidence reviewed")
+            if review.id in conflicts:
+                state = "Recheck disagrees"
+            elif review.state == "published" and review.summary.get("cohort") == "exploration":
+                signal_label = PLANET_SIGNALS.get(category)
         elif any(task["state"] == "submitted" for task in tasks):
             state = "Evidence submitted"
         elif any(task["state"] == "leased" and task["expires"] > db.timestamp() for task in tasks):
             state = "Analysis in progress"
         merged.append({"id": item["id"], "label": item["label"], "ra": info.get("ra_obj"), "dec": info.get("dec_obj"),
-                       "mag": info.get("tessmag"), "sectors": unique_sectors, "cohort": cohort, "state": state})
+                       "mag": info.get("tessmag"), "sectors": unique_sectors, "cohort": cohort, "state": state,
+                       "signal": {"id": review.id, "label": signal_label} if signal_label else None})
     return merged
 
 
 def events(conn, entity=None):
     h, t, a = db.history, db.tasks, db.agents
     query = select(h, t.c.entity_id, a.c.identity).select_from(
-        h.outerjoin(t, t.c.id == h.c.task_id).outerjoin(a, a.c.id == h.c.agent_id))
+        h.outerjoin(t, t.c.id == h.c.task_id).outerjoin(a, a.c.id == h.c.agent_id)).where(
+        ~h.c.kind.startswith("sponsor_", autoescape=True))
     if entity:
         query = query.where(t.c.entity_id == entity)
     return [dict(item) for item in conn.execute(query.order_by(h.c.created.desc()).limit(45)).mappings()]
@@ -154,8 +186,9 @@ def events(conn, entity=None):
 def home(request: Request):
     config = getattr(request.app.state, "sponsorship", None)
     with request.app.state.store.engine.connect() as conn:
-        return render(request, "home", stats=overview(conn), targets=page_targets(conn, limit=150), reports=results(conn, limit=5),
-                      activity=events(conn)[:4], sponsor_band=sponsors.band(conn, config))
+        return render(request, "home", stats=overview(conn), targets=page_targets(conn, limit=150),
+                      reports=results(conn, limit=3, include_methods=False),
+                      public_labels=PUBLIC_RESULT_LABELS, sponsor_band=sponsors.band(conn, config))
 
 
 @site.get("/support")
@@ -164,8 +197,9 @@ def support(request: Request):
     tiers = config.ordered_tiers() if config else ()
     payments = []
     for method in (config.payable() if config else ()):
+        image = qr.svg(method.address)
         payments.append({"method": method, "quotes": {tier.id: method.quote(tier) for tier in tiers},
-                         "note": sponsorship.compatibility_note(method), "qr": qr.svg(method.address)})
+                         "note": sponsorship.compatibility_note(method), "qr": Markup(image) if image else None})
     return render(request, "support", title="Support the network", config=config, tiers=tiers,
                   payments=payments, problems=sponsorship.configuration_problems(config),
                   submitted=request.query_params.get("submitted", ""),
@@ -192,11 +226,13 @@ async def submit_payment(request: Request):
     store = request.app.state.store
     if config is None or not config.payable():
         return RedirectResponse("/support?error=payments_disabled", status_code=303)
+    if not sponsorship.same_origin(request):
+        raise HTTPException(403, "Submit payments from the configured site origin")
     source = request.client.host if request.client else "unknown"
     if not db.consume_rate(store, "sponsor-payment:" + source, 5, 3600):
         return RedirectResponse("/support?error=throttled", status_code=303)
     try:
-        fields = sponsorship.parse_form(await request.body())
+        fields = sponsorship.parse_form(await sponsorship.form_body(request, 65536))
         payment_id = sponsors.submit_payment(
             store, config, tier=fields.get("tier", ""), method_id=fields.get("method", ""),
             txid=fields.get("txid", ""), sponsor_name=fields.get("name", ""),
@@ -210,14 +246,17 @@ async def submit_payment(request: Request):
 def sponsor_logo(request: Request, sponsor_id: str):
     with request.app.state.store.engine.connect() as conn:
         row = db.row(conn, db.sponsors, sponsor_id)
-    if not row or not row["logo_sha256"] or not row["logo_media_type"]:
+    config = request.app.state.sponsorship
+    now = db.timestamp()
+    if (not row or not row["logo_sha256"] or not row["logo_media_type"] or row["status"] != "published" or
+            config is None or config.tier(row["tier"]) is None or row["starts"] is None or row["starts"] > now or
+            (row["expires"] is not None and row["expires"] <= now)):
         raise HTTPException(404, "No logo for this sponsor")
     path = db.object_path(request.app.state.store.root, row["logo_sha256"])
     if not path.is_file():
         raise HTTPException(404, "Logo is unavailable")
     return FileResponse(path, media_type=row["logo_media_type"], headers={
         "X-Content-Type-Options": "nosniff",
-        "Cache-Control": "public, max-age=3600",
         "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; sandbox",
         "Content-Disposition": 'inline; filename="logo"'})
 
@@ -258,13 +297,16 @@ def target(request: Request, entity_id: str):
 def board(request: Request):
     view = request.url.path
     title = {"/results": "Discovery board", "/false-positives": "False-positive archive", "/reports": "Scientific reports"}[view]
+    cohort = request.query_params.get("cohort", "")
+    classification = "known_planet_benchmark" if cohort == "known-planets" and view != "/false-positives" else None
     with request.app.state.store.engine.connect() as conn:
-        rows = results(conn, limit=100, include_methods=view == "/reports")
+        rows = results(conn, limit=100, include_methods=view == "/reports", classification=classification)
         if view == "/false-positives":
             rows = [row for row in rows if row["verdict"]["classification"] in ("catalogued_false_positive", "false_positive_review")]
-        cohort = request.query_params.get("cohort", "")
         if cohort == "benchmarks":
             rows = [row for row in rows if row["summary"]["cohort"] != "exploration" and row["queue"] != methodology.QUEUE]
+        elif classification:
+            title = "Known planet benchmarks"
         elif cohort == "exploration":
             rows = [row for row in rows if row["summary"]["cohort"] == "exploration"]
         return render(request, "board", title=title, reports=rows, cohort=cohort)

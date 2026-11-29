@@ -77,7 +77,7 @@ Requires Python 3.12. A virtual environment is recommended.
 ```console
 python -m venv .venv
 . .venv/bin/activate          # Windows: .venv\Scripts\activate
-python -m pip install ".[tls]"
+python -m pip install ".[tls,sponsorship]"
 ```
 
 Start the coordinator, then the independent verifier in a second terminal. Both

@@ -1,4 +1,21 @@
 const mono = '"Cascadia Mono", Consolas, monospace'
+const theme = getComputedStyle(document.documentElement)
+const ink = theme.getPropertyValue('--ink').trim()
+const paper = theme.getPropertyValue('--paper').trim()
+const signalColor = theme.getPropertyValue('--signal').trim()
+const faint = theme.getPropertyValue('--line').trim()
+
+
+function strokeSignal(ctx, width) {
+  ctx.save()
+  ctx.strokeStyle = ink
+  ctx.lineWidth = width + 1.5
+  ctx.stroke()
+  ctx.strokeStyle = signalColor
+  ctx.lineWidth = width
+  ctx.stroke()
+  ctx.restore()
+}
 
 function setup(canvas) {
   const rect = canvas.getBoundingClientRect()
@@ -11,16 +28,22 @@ function setup(canvas) {
 }
 
 function openLocal(path) {
-  if (/^\/targets\/tic-[0-9]+$/.test(path)) location.assign(path)
+  if (/^\/(?:targets\/tic-[0-9]+|results\/[a-f0-9]{32})$/.test(path)) location.assign(path)
 }
 
 for (const canvas of document.querySelectorAll('.sky-canvas')) {
   const fig = canvas.closest('.plate')
   const targets = JSON.parse(fig.querySelector('.sky-data').textContent)
   const plotted = targets.filter(t => Number.isFinite(t.ra) && Number.isFinite(t.dec))
+  const leads = plotted.filter(target => target.signal)
+  const home = fig.classList.contains('plate-hero')
+  const mapTheme = getComputedStyle(fig)
+  const grid = mapTheme.getPropertyValue('--map-grid').trim()
+  const quiet = mapTheme.getPropertyValue('--map-quiet').trim()
+  const mapPaper = mapTheme.backgroundColor
   const clickable = new Map()
   let active = null
-  let focus = false
+  let focus = home && leads.length > 0
 
   function draw() {
     const {ctx, width, height} = setup(canvas)
@@ -32,7 +55,8 @@ for (const canvas of document.querySelectorAll('.sky-canvas')) {
     const scaleX = radiusX / (2 * Math.SQRT2)
     const scaleY = radiusY / Math.SQRT2
     const rad = Math.PI / 180
-    const angles = plotted.map(target => target.ra).sort((a, b) => a - b)
+    const framed = home && leads.length ? leads : plotted
+    const angles = framed.map(target => target.ra).sort((a, b) => a - b)
     let largestGap = 0
     let startRa = 0
     angles.forEach((angle, index) => {
@@ -42,11 +66,16 @@ for (const canvas of document.querySelectorAll('.sky-canvas')) {
         startRa = next % 360
       }
     })
-    const raMin = -8
-    const raMax = 360 - largestGap + 8
-    const decMin = Math.max(-90, Math.min(...plotted.map(target => target.dec)) - 5)
-    const decMax = Math.min(90, Math.max(...plotted.map(target => target.dec)) + 5)
-    const offset = ra => (ra - startRa + 360) % 360
+    const raMargin = Math.min(home ? 34 : 8, largestGap / 2)
+    const raMin = -raMargin
+    const raMax = 360 - largestGap + raMargin
+    const decMargin = home ? 29 : 5
+    const decMin = Math.max(-90, Math.min(...framed.map(target => target.dec)) - decMargin)
+    const decMax = Math.min(90, Math.max(...framed.map(target => target.dec)) + decMargin)
+    function offset(ra) {
+      const degrees = (ra - startRa + 360) % 360
+      return degrees > 360 - raMargin ? degrees - 360 : degrees
+    }
     function regionPoint(raOffset, dec) {
       return [width - 32 - (width - 64) * (raOffset - raMin) / (raMax - raMin),
               25 + (height - 60) * (decMax - dec) / (decMax - decMin)]
@@ -69,8 +98,8 @@ for (const canvas of document.querySelectorAll('.sky-canvas')) {
     }
     ctx.lineWidth = 1
     if (focus && plotted.length) {
-      ctx.strokeStyle = '#405249'
-      ctx.fillStyle = '#acb7a9'
+      ctx.strokeStyle = grid
+      ctx.fillStyle = quiet
       ctx.font = '10px ' + mono
       ctx.textAlign = 'center'
       for (const fraction of [0, .25, .5, .75, 1]) {
@@ -84,15 +113,17 @@ for (const canvas of document.querySelectorAll('.sky-canvas')) {
         ctx.moveTo(32, y)
         ctx.lineTo(width - 32, y)
         ctx.stroke()
-        ctx.fillText(((ra + startRa + 360) % 360 / 15).toFixed(1) + 'h', x, height - 15)
-        ctx.fillText(dec.toFixed(0) + '°', 17, y + 3)
+        if (!home || fraction === 0 || fraction === .5 || fraction === 1) {
+          ctx.fillText(((ra + startRa + 360) % 360 / 15).toFixed(1) + 'h', x, height - 15)
+          ctx.fillText(dec.toFixed(0) + '°', 17, y + 3)
+        }
       }
     } else {
-    ctx.strokeStyle = '#66786a'
+    ctx.strokeStyle = quiet
     ctx.beginPath()
     ctx.ellipse(cx, cy, radiusX, radiusY, 0, 0, 2 * Math.PI)
     ctx.stroke()
-    ctx.strokeStyle = '#405249'
+    ctx.strokeStyle = grid
     const meridian = Array.from({length: 61}, (_, i) => -90 + i * 3)
     const parallel = Array.from({length: 121}, (_, i) => i * 3)
     for (const ra of [45, 90, 135, 180, 225, 270, 315]) {
@@ -103,42 +134,80 @@ for (const canvas of document.querySelectorAll('.sky-canvas')) {
     }
     ctx.font = (width < 420 ? '9px ' : '10px ') + mono
     ctx.textAlign = 'center'
-    ctx.fillStyle = '#acb7a9'
+    ctx.fillStyle = quiet
     for (const ra of [90, 180, 270]) {
       const [x, y] = point(ra, 0)
       const label = (ra / 15) + 'h'
       const labelWidth = ctx.measureText(label).width
-      ctx.fillStyle = '#182320'
+      ctx.fillStyle = mapPaper
       ctx.fillRect(x - labelWidth / 2 - 3, y - 17, labelWidth + 6, 14)
-      ctx.fillStyle = '#acb7a9'
+      ctx.fillStyle = quiet
       ctx.fillText(label, x, y - 6)
     }
     ctx.fillText('+90°', cx, cy - radiusY - 9)
     ctx.fillText('−90°', cx, cy + radiusY + 15)
     }
     clickable.clear()
-    for (const target of plotted) {
-      const [x, y] = focus ? regionPoint(offset(target.ra), target.dec) : point(target.ra, target.dec)
+    for (const target of [...plotted.filter(target => !target.signal), ...leads]) {
+      const ra = offset(target.ra)
+      if (focus && (ra < raMin || ra > raMax || target.dec < decMin || target.dec > decMax)) continue
+      const [x, y] = focus ? regionPoint(ra, target.dec) : point(target.ra, target.dec)
       clickable.set(target.id, {x, y, target})
+      const selected = active === target.id
       ctx.beginPath()
-      ctx.arc(x, y, active === target.id ? 5 : 3, 0, 2 * Math.PI)
-      ctx.fillStyle = active === target.id ? '#fff7d6' : '#efc98d'
-      ctx.fill()
-      ctx.beginPath()
-      ctx.arc(x, y, active === target.id ? 9 : 6, 0, 2 * Math.PI)
-      ctx.strokeStyle = '#a88456'
-      ctx.stroke()
+      if (target.signal) {
+        const size = selected ? 9 : 7
+        ctx.moveTo(x, y - size)
+        ctx.lineTo(x + size, y)
+        ctx.lineTo(x, y + size)
+        ctx.lineTo(x - size, y)
+        ctx.closePath()
+        ctx.fillStyle = signalColor
+        ctx.strokeStyle = paper
+        ctx.lineWidth = 1.6
+        ctx.fill()
+        ctx.stroke()
+      } else {
+        ctx.arc(x, y, selected ? 5 : 3, 0, 2 * Math.PI)
+        ctx.fillStyle = quiet
+        ctx.fill()
+      }
+    }
+    const annotated = home && focus && leads.length <= 2 && width >= 286
+    if (annotated) {
+      const markers = leads.map(target => clickable.get(target.id)).sort((a, b) => a.x - b.x)
+      ctx.font = '600 11px system-ui'
+      ctx.textAlign = 'left'
+      markers.forEach(({x, y, target}, index) => {
+        const direction = index ? 1 : -1
+        const label = target.signal.label
+        const length = ctx.measureText(label).width
+        const elbow = x + 16 * direction
+        const top = Math.max(18, y - 26)
+        const left = Math.max(12, Math.min(width - length - 12, index ? elbow + 4 : elbow - length - 4))
+        ctx.beginPath()
+        ctx.moveTo(x + 6 * direction, y - 6)
+        ctx.lineTo(elbow, top + 5)
+        ctx.lineTo(index ? left + length : left, top + 5)
+        ctx.strokeStyle = signalColor
+        ctx.lineWidth = .75
+        ctx.stroke()
+        ctx.fillStyle = mapPaper
+        ctx.fillRect(left - 3, top - 11, length + 6, 14)
+        ctx.fillStyle = signalColor
+        ctx.fillText(label, left, top)
+      })
     }
     const chosen = clickable.get(active)
-    if (chosen) {
+    if (chosen && !(annotated && chosen.target.signal)) {
       ctx.font = '11px ' + mono
-      const label = chosen.target.label
+      const label = chosen.target.signal?.label ?? chosen.target.label
       const length = ctx.measureText(label).width
       const left = Math.max(5, Math.min(width - length - 13, chosen.x + 12))
       const baseline = Math.max(20, chosen.y - 10)
-      ctx.fillStyle = '#26382e'
+      ctx.fillStyle = signalColor
       ctx.fillRect(left - 5, baseline - 14, length + 10, 20)
-      ctx.fillStyle = '#fff1d1'
+      ctx.fillStyle = paper
       ctx.textAlign = 'left'
       ctx.fillText(label, left, baseline)
     }
@@ -172,7 +241,9 @@ for (const canvas of document.querySelectorAll('.sky-canvas')) {
   })
   canvas.addEventListener('click', ev => {
     const id = nearest(ev)
-    if (id) openLocal('/targets/' + id)
+    if (!id) return
+    const {target} = clickable.get(id)
+    openLocal(target.signal ? '/results/' + target.signal.id : '/targets/' + id)
   })
   const regionButton = fig.querySelector('[data-map-region]')
   if (regionButton && !plotted.length) regionButton.disabled = true
@@ -254,11 +325,11 @@ for (const panel of document.querySelectorAll('[data-chart-panel]')) {
     const ymax = timed ? generous : largest + span * .075
     const x = value => margin.left + pw * (value - low) / windowWidth
     const y = value => margin.top + ph - ph * (value - ymin) / (ymax - ymin)
-    ctx.fillStyle = '#fcfbf6'
+    ctx.fillStyle = paper
     ctx.fillRect(0, 0, width, height)
-    ctx.strokeStyle = '#d8ddd2'
+    ctx.strokeStyle = faint
     ctx.font = '10px ' + mono
-    ctx.fillStyle = '#4a594f'
+    ctx.fillStyle = ink
     ctx.textAlign = 'right'
     for (const fraction of [0, .25, .5, .75, 1]) {
       const value = ymin + (ymax - ymin) * fraction
@@ -297,14 +368,13 @@ for (const panel of document.querySelectorAll('[data-chart-panel]')) {
     ctx.rect(margin.left, margin.top, pw, ph)
     ctx.clip()
     if (timed) {
-      ctx.strokeStyle = '#a06628'
       ctx.setLineDash([4, 4])
       ctx.beginPath()
       ctx.moveTo(margin.left, y(0))
       ctx.lineTo(width - margin.right, y(0))
-      ctx.stroke()
+      strokeSignal(ctx, 1)
       ctx.setLineDash([])
-      ctx.fillStyle = ctx.strokeStyle = '#315b49'
+      ctx.fillStyle = ctx.strokeStyle = ink
       for (const point of projected) {
         const [, value, error] = point.row
         const top = y(value + error)
@@ -325,23 +395,22 @@ for (const panel of document.querySelectorAll('[data-chart-panel]')) {
         if (i === 0 || (series === 'scan' && point.row[0] - projected[i - 1].row[0] > 0.12)) ctx.moveTo(point.x, point.y)
         else ctx.lineTo(point.x, point.y)
       })
-      ctx.strokeStyle = '#315b49'
+      ctx.strokeStyle = ink
       ctx.stroke()
     } else {
       if (series === 'event') {
         const half = Number(panel.dataset.eventDuration) / 2
-        ctx.fillStyle = '#a0662820'
+        ctx.fillStyle = '#2049832f'
         ctx.fillRect(x(-half), margin.top, x(half) - x(-half), ph)
       }
-      ctx.fillStyle = '#355b49aa'
+      ctx.fillStyle = '#0009'
       for (const point of projected) ctx.fillRect(point.x - .8, point.y - .8, 1.7, 1.7)
       if ((series === 'folded' || series === 'event') && low < 0 && high > 0) {
-        ctx.strokeStyle = '#a06628'
         ctx.setLineDash([3, 3])
         ctx.beginPath()
         ctx.moveTo(x(0), margin.top)
         ctx.lineTo(x(0), height - margin.bottom)
-        ctx.stroke()
+        strokeSignal(ctx, 1)
         ctx.setLineDash([])
       }
       if (series === 'folded' && binned.length) {
@@ -354,17 +423,14 @@ for (const panel of document.querySelectorAll('[data-chart-panel]')) {
           else ctx.moveTo(screenX, screenY)
           previous = coordinate
         }
-        ctx.strokeStyle = '#925b24'
-        ctx.lineWidth = 1.7
-        ctx.stroke()
+        strokeSignal(ctx, 1.7)
       }
     }
     const mark = cursor == null ? null : projected[cursor]
     if (mark) {
       ctx.beginPath()
       ctx.arc(mark.x, mark.y, 4, 0, Math.PI * 2)
-      ctx.strokeStyle = '#965a20'
-      ctx.stroke()
+      strokeSignal(ctx, 1.5)
     }
     ctx.restore()
   }

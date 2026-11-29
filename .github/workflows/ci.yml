@@ -25,7 +25,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: python -m pip install '.[test,tls]'
+      - run: python -m pip install '.[test,tls,sponsorship]'
       - name: Validate the sponsorship configuration
         run: python -c "from ltd import sponsorship; config = sponsorship.load('ltd/data/sponsorship.json'); print(len(config.tiers), 'tiers,', len(config.methods), 'methods,', len(config.payable()), 'payable')"
       - run: python -m pytest -q
