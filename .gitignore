@@ -7,3 +7,8 @@ dist/
 .ltd/
 .env
 playwright-report/
+# Downloaded TESS products. They are rebuilt from the pinned archive URLs.
+control-fits/
+reproduce-fits/
+verifier-cache/
+*.fits

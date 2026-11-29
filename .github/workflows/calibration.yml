@@ -1,0 +1,33 @@
+name: Screening calibration
+
+on:
+  workflow_dispatch:
+    inputs:
+      trials:
+        description: Null trials per noise model
+        default: "150"
+      injections:
+        description: Injection trials per depth
+        default: "60"
+
+jobs:
+  null-set:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install .
+      - name: Measure the null set and the injection grid
+        run: |
+          python scripts/screen_calibration.py \
+            --trials "${{ inputs.trials }}" \
+            --injections "${{ inputs.injections }}" \
+            --workers 4 \
+            --output docs/calibration/screen-null-v1.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: screen-null-v1
+          path: docs/calibration/screen-null-v1.json
