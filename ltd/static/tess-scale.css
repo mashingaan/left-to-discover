@@ -133,42 +133,40 @@
 .scale-figure-note { margin-top: .35rem; color: var(--muted) }
 
 .scale-hook {
-  margin-top: clamp(1.6rem, 3vw, 2.4rem);
-  background: var(--night);
-  color: #fff;
-  padding: clamp(1.35rem, 2.6vw, 2.05rem) clamp(1.05rem, 2.2vw, 1.9rem) clamp(1.2rem, 2.2vw, 1.7rem);
+  margin-top: clamp(1.9rem, 3.2vw, 2.6rem);
+  padding-top: 1.1rem;
+  border-top: 1px solid var(--strong-line);
 }
 .scale-hook-kicker {
-  margin: 0 0 .9rem;
+  margin: 0 0 .55rem;
   font: 500 .66rem/1.4 var(--mono);
   letter-spacing: .06em;
   text-transform: uppercase;
-  color: #a9bcd6;
+  color: var(--muted);
 }
 .scale-hook-lines {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0 clamp(1.2rem, 3vw, 2rem);
   margin: 0;
   padding: 0;
   list-style: none;
-  border-top: 1px solid #333;
 }
-.scale-hook-line { min-width: 0; padding: .95rem 1.15rem 1.05rem 0; border-bottom: 1px solid #333 }
-.scale-hook-line + .scale-hook-line { border-left: 1px solid #333; padding-left: 1.15rem }
+.scale-hook-line { min-width: 0; padding-block: .3rem 1.1rem }
 .scale-hook-value {
   display: block;
   font: 400 clamp(1.85rem, 2.9vw, 2.45rem)/1 var(--serif);
   letter-spacing: -.04em;
   font-variant-numeric: lining-nums tabular-nums;
 }
-.scale-hook-line p { margin: .5rem 0 .6rem; color: #c9d6e6; font-size: .83rem; line-height: 1.5; max-width: 34ch }
-.scale-hook .scale-tag { background: transparent; border-color: #4a5f7d; color: #c9d6e6 }
+.scale-hook-line p { margin: .5rem 0 .6rem; color: var(--muted); font-size: .83rem; line-height: 1.5; max-width: 34ch }
 .scale-hook-closing {
-  margin: 1rem 0 0;
+  margin: 0;
+  padding-top: 1rem;
+  border-top: 1px solid var(--line);
   font: 400 clamp(1.12rem, 1.9vw, 1.5rem)/1.35 var(--serif);
   letter-spacing: -.02em;
-  color: #fff;
-  max-width: 48ch;
+  max-width: 60ch;
 }
 
 .scale-why {
@@ -241,9 +239,8 @@
   .scale-metric:nth-child(even) { border-left: 1px solid var(--line) }
   .scale-why { grid-template-columns: 1fr; gap: 1.3rem }
   .scale-callout { max-width: 30rem }
-  .scale-hook-lines { grid-template-columns: 1fr }
-  .scale-hook-line { padding-right: 0 }
-  .scale-hook-line + .scale-hook-line { border-left: 0; padding-left: 0 }
+  .scale-hook-lines { grid-template-columns: 1fr; gap: 0 }
+  .scale-hook-line { padding-block: .2rem 1rem }
   .scale-hook-line p { max-width: 52ch }
   .scale-steps { grid-template-columns: 1fr }
   .scale-step + .scale-step { border-left: 0 }
