@@ -77,7 +77,7 @@ def validate_submission(task, report, artifacts, hashes):
         raise ValueError("Dependency versions, code provenance, diagnostics and catalog results are required")
     outcomes = timing.OUTCOMES if timed else {
         "no_significant_signal", "catalogued_false_positive", "previously_known_signal",
-        "false_positive_review", "transit_like_signal"
+        "false_positive_review", "transit_like_signal", science.CATALOGUE_UNAVAILABLE
     }
     if report.get("classification") not in outcomes:
         raise ValueError("Unknown analysis classification")

@@ -73,7 +73,7 @@ The `single-transit` variant takes `lightcurve.csv`, `event.csv` with event-rela
 
 The `transit-timing` variant takes `lightcurve.csv` and `timing.csv`. The report repeats the assignment’s `timing_seed` and reports a disposition of `timing_insufficient`, `timing_consistent`, or `timing_variation`. `diagnostics.timing.events` records the outcome of each covered orbit. Accepted events include their absolute centers and timing errors. `timing.csv` carries the observed-minus-calculated residuals when at least three centers support a linear fit. Otherwise it contains only its header. When fewer than three centers are available, the signal period and epoch repeat the seed. The worker checks timing dispositions and agreement between individual independently measured centers.
 
-`summary.files` maps contributor filenames to their SHA-256 digests. `verdict.files` maps worker-produced filenames to their independently computed digests when available. Download `verifier.json` for the independent report and add `verifier-` to a worker filename to download its file, for example `verifier-periodogram.csv`. The public plots use the recomputed series when present. Historical reports that only have contributor series retain the submitted photometry label.
+`summary.files` maps contributor filenames to their SHA-256 digests. `verdict.files` maps worker-produced filenames to their independently computed digests when available. Download `verifier.json` for the verification report and add `verifier-` to a worker filename to download its file, for example `verifier-periodogram.csv`. The public plots use the recomputed series when present. Historical reports that only have contributor series retain the submitted photometry label.
 
 ## Follow-up reviews
 
@@ -96,7 +96,7 @@ docker compose run --rm --no-deps -v /absolute/operator-replay:/replay api ltd s
 ltd sandbox "/absolute/operator-replay/$SUBMISSION_ID/analysis.py" --fits "/absolute/operator-replay/$SUBMISSION_ID"/*.fits --output diagnostic.txt
 ```
 
-Both commands use the local Compose image and mount only the staged script and up to 64 MiB of FITS inputs. The sandbox runs without network access as UID 10001, with read-only input and root filesystems, a 1 GiB memory limit, one CPU, 48 processes and up to 2 MiB of output. The default wall time is 60 seconds. The API and verifier do not have Docker access. Sandbox output stays on the operator host as a diagnostic. The trusted verifier computes dispositions and scoring independently.
+Both commands use the local Compose image and mount only the staged script and up to 64 MiB of FITS inputs. The sandbox runs without network access as UID 10001, with read-only input and root filesystems, a 1 GiB memory limit, one CPU, 48 processes and up to 2 MiB of output. The default wall time is 60 seconds. The API and verifier do not have Docker access. Sandbox output stays on the operator host as a diagnostic. The trusted verifier computes dispositions and scoring itself, from its own replay; see [verification-terms.md](verification-terms.md) for what that does and does not establish.
 
 ## Scoring
 

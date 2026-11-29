@@ -1,0 +1,128 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://lefttodiscover.com/schemas/method-registry-v1.json",
+  "title": "Left to Discover method registry entry",
+  "description": "Contract for a versioned, executable, sandboxed scientific method and its measured results. Defined in Phase 0A, not implemented.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "method", "results", "limitations", "failures"],
+  "properties": {
+    "schema": {"const": "ltd.method-registry/v1"},
+    "method": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["method_id", "version", "family", "entrypoint", "environment", "inputs", "outputs", "author", "licence", "hypothesis"],
+      "properties": {
+        "method_id": {"type": "string", "pattern": "^[a-z0-9][a-z0-9-]{2,63}$"},
+        "version": {"type": "string", "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$"},
+        "family": {"enum": ["detrending", "search", "screening", "parameter_estimation", "pixel", "multi_sector", "noise_model"]},
+        "entrypoint": {"type": "string", "minLength": 1, "description": "How the sandbox invokes the method. A method without an entrypoint is a bibliography."},
+        "hypothesis": {"type": "string", "minLength": 20},
+        "environment": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["python", "packages", "image_digest"],
+          "properties": {
+            "python": {"type": "string"},
+            "packages": {"type": "object", "additionalProperties": {"type": "string"}},
+            "image_digest": {"type": "string", "pattern": "^sha256:[0-9a-f]{64}$"}
+          }
+        },
+        "inputs": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["manifest_sha256", "columns"],
+          "properties": {
+            "manifest_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+            "columns": {"type": "array", "items": {"type": "string"}, "minItems": 1}
+          }
+        },
+        "outputs": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["schema", "failure_states"],
+          "properties": {
+            "schema": {"type": "string"},
+            "failure_states": {"type": "array", "items": {"type": "string"}, "minItems": 1}
+          }
+        },
+        "author": {"type": "string", "minLength": 1},
+        "licence": {"type": "string", "minLength": 1},
+        "supersedes": {"type": ["string", "null"]}
+      }
+    },
+    "results": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["manifest_sha256", "split", "cohort", "stratum", "status", "cost", "limitations"],
+        "properties": {
+          "manifest_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+          "split": {"enum": ["development", "evaluation"]},
+          "cohort": {"enum": ["known_planet", "eclipsing_binary", "noise_control", "injection"]},
+          "stratum": {
+            "type": "object",
+            "description": "Performance is stored per stratum, never as one averaged number.",
+            "properties": {
+              "magnitude_band": {"type": "string"},
+              "precision_ppm_band": {"type": "string"},
+              "variability_class": {"type": "string"},
+              "period_band_days": {"type": "string"},
+              "sectors": {"type": "integer", "minimum": 1},
+              "cadence_seconds": {"type": "integer", "minimum": 1}
+            }
+          },
+          "status": {"enum": ["ok", "failed_to_run", "invalid_output", "unvalidated"]},
+          "threshold": {"type": ["number", "null"]},
+          "recovery": {"type": ["number", "null"], "minimum": 0, "maximum": 1},
+          "recovery_interval_95": {"type": ["array", "null"], "items": {"type": "number"}, "minItems": 2, "maxItems": 2},
+          "false_alarm_rate": {"type": ["number", "null"], "minimum": 0, "maximum": 1},
+          "cost": {
+            "type": "object",
+            "required": ["seconds"],
+            "properties": {
+              "seconds": {"type": "number", "minimum": 0},
+              "peak_memory_mb": {"type": ["number", "null"]},
+              "memory_note": {"type": "string"}
+            }
+          },
+          "limitations": {"type": "array", "items": {"type": "string"}, "minItems": 1}
+        }
+      }
+    },
+    "limitations": {
+      "type": "array",
+      "description": "Structured limitations so a later agent can query them without reading every report.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["limitation_id", "applies_when", "statement", "measured", "severity"],
+        "properties": {
+          "limitation_id": {"type": "string", "pattern": "^[a-z0-9][a-z0-9-]{2,63}$"},
+          "applies_when": {"type": "object"},
+          "statement": {"type": "string", "minLength": 20},
+          "measured": {"type": "object"},
+          "severity": {"enum": ["rejects_true_positive", "accepts_false_positive", "degrades_precision", "cost_only"]}
+        }
+      }
+    },
+    "failures": {
+      "type": "array",
+      "description": "Attempts that did not improve anything. Stored so the same dead end is not rediscovered.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["attempt_id", "proposal", "measured", "explanation", "explanation_status"],
+        "properties": {
+          "attempt_id": {"type": "string"},
+          "proposal": {"type": "string", "minLength": 20},
+          "measured": {"type": "object"},
+          "explanation": {"type": "string"},
+          "explanation_status": {"enum": ["measured", "speculation"]},
+          "worth_repeating_when": {"type": "string"}
+        }
+      }
+    }
+  }
+}

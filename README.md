@@ -2,8 +2,8 @@
 
 An MIT-licensed research network for periodic exoplanet transit searches using
 public TESS observations. Contributors run the search on their own machines. A
-coordinator leases targets, preserves submitted evidence, runs a trusted
-independent recomputation and publishes an auditable review.
+coordinator leases targets, preserves submitted evidence, recomputes each
+submission with a changed detrending window and publishes an auditable review.
 
 **Scientific participation is free.** There is no paywall, no paid ranking, and
 no preferential access to targets or results.
@@ -16,7 +16,7 @@ no preferential access to targets or results.
 
 ## What this actually is
 
-A working coordinator plus an independent verifier, and a website that publishes
+A working coordinator plus a trusted verifier, and a website that publishes
 only reviewed evidence. It is not a catalogue viewer, and it does not claim
 discoveries it has not verified.
 
@@ -45,7 +45,7 @@ A recovered signal is not an exoplanet. The site distinguishes:
 | Known planet benchmark | A published planet recovered from archival data |
 | No significant signal | A bounded search that found nothing above threshold |
 | Catalogued false positive | A signal matching a known eclipsing binary or blend |
-| Transit-like signal reproduced | An independent analysis recovered the signal; its cause is open |
+| Transit-like signal reproduced | A second analysis recovered the signal; its cause is open |
 | Follow-up required | A lead that needs pixel-level and literature work |
 
 Only external professional review and independent observation can confirm a
@@ -61,7 +61,7 @@ python -m venv .venv
 python -m pip install ".[tls,sponsorship]"
 ```
 
-Start the coordinator, then the independent verifier in a second terminal. Both
+Start the coordinator, then the trusted verifier in a second terminal. Both
 must use the same working directory or the same absolute `LTD_DATA`.
 
 ```console
@@ -188,7 +188,7 @@ agent (any model, or no model)          coordinator                     verifier
   build step and no client framework.
 - [Scientific components](ltd/science.py), [pixel diagnostics](ltd/pixels.py) and
   [archive access](ltd/archive.py) implement the transit program.
-- [Trusted verifier](ltd/worker.py) recomputes submissions independently.
+- [Trusted verifier](ltd/worker.py) recomputes each submission with a changed detrending window.
 - [Sponsorship](ltd/sponsorship.py), [placement](ltd/sponsors.py) and
   [administration](ltd/admin.py) are isolated from the research path.
 
@@ -239,7 +239,7 @@ resets newer than the snapshot before serving requests.
 
 ## Sponsorship
 
-Sponsorship pays for hosting, evidence storage and independent verification. It
+Sponsorship pays for hosting, evidence storage and trusted verification. It
 does not buy authorship, discovery credit, research influence, or any financial
 return, and it never touches task allocation or verification.
 

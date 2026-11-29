@@ -1,0 +1,57 @@
+name: Phase 0 checks
+
+on:
+  push:
+    paths:
+      - "ltd/detectors/**"
+      - "ltd/benchmark.py"
+      - "ltd/science.py"
+      - "ltd/archive.py"
+      - "tests/test_detector_folded.py"
+      - "tests/test_benchmark.py"
+      - "tests/test_foundations.py"
+      - "docs/phase0/**"
+      - ".github/workflows/phase0.yml"
+  pull_request:
+    paths:
+      - "ltd/detectors/**"
+      - "ltd/benchmark.py"
+      - "ltd/science.py"
+      - "ltd/archive.py"
+      - "tests/test_detector_folded.py"
+      - "tests/test_benchmark.py"
+      - "tests/test_foundations.py"
+      - "docs/phase0/**"
+      - ".github/workflows/phase0.yml"
+  workflow_dispatch:
+
+jobs:
+  unit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install ".[test]"
+      - name: Contract and detector tests, no network
+        run: python -m pytest -q tests/test_benchmark.py tests/test_foundations.py tests/test_detector_folded.py
+      - name: The independent detector shares no scientific code
+        run: |
+          python - <<'PY'
+          import ast, pathlib, sys
+          root = pathlib.Path("ltd/detectors")
+          imported = set()
+          for path in root.glob("*.py"):
+              tree = ast.parse(path.read_text())
+              for node in ast.walk(tree):
+                  if isinstance(node, ast.ImportFrom) and node.level == 0 and node.module:
+                      imported.add(node.module)
+                  elif isinstance(node, ast.Import):
+                      imported.update(alias.name for alias in node.names)
+          banned = {name for name in imported if name == "science" or name.startswith("ltd")}
+          if banned:
+              sys.exit(f"detector imports reference code: {sorted(banned)}")
+          print("independent:", sorted(imported))
+          PY

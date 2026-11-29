@@ -1,0 +1,354 @@
+{
+ "burned_tics": [
+  118327550,
+  147131974,
+  155540827,
+  201248411
+ ],
+ "detectors": {
+  "folded-chi2": {
+   "injection_records": [
+    {
+     "detected": true,
+     "matched": true,
+     "period_days": 1.700285500232855,
+     "statistic": 11.053251748618788,
+     "status": "ok",
+     "tic": null,
+     "truth_period_days": 1.7
+    },
+    {
+     "detected": true,
+     "matched": true,
+     "period_days": 3.4997811907391583,
+     "statistic": 7.928735396702852,
+     "status": "ok",
+     "tic": null,
+     "truth_period_days": 3.5
+    },
+    {
+     "detected": false,
+     "matched": false,
+     "period_days": 6.996034258672976,
+     "statistic": 5.077190646328539,
+     "status": "ok",
+     "tic": null,
+     "truth_period_days": 7.0
+    },
+    {
+     "detected": true,
+     "matched": true,
+     "period_days": 1.700378460360884,
+     "statistic": 23.99322751454574,
+     "status": "ok",
+     "tic": null,
+     "truth_period_days": 1.7
+    },
+    {
+     "detected": true,
+     "matched": true,
+     "period_days": 3.4997811907391583,
+     "statistic": 16.734069840373483,
+     "status": "ok",
+     "tic": null,
+     "truth_period_days": 3.5
+    },
+    {
+     "detected": true,
+     "matched": true,
+     "period_days": 7.000758668411882,
+     "statistic": 10.67603122703735,
+     "status": "ok",
+     "tic": null,
+     "truth_period_days": 7.0
+    },
+    {
+     "detected": true,
+     "matched": true,
+     "period_days": 1.7000996104663877,
+     "statistic": 12.78767505441435,
+     "status": "ok",
+     "tic": null,
+     "truth_period_days": 1.7
+    },
+    {
+     "detected": true,
+     "matched": true,
+     "period_days": 3.5017514595496246,
+     "statistic": 6.374396262772626,
+     "status": "ok",
+     "tic": null,
+     "truth_period_days": 3.5
+    }
+   ],
+   "injections": {
+    "cost": {},
+    "false_alarm_rate": 0.125,
+    "notes": [],
+    "nulls": 16,
+    "recovery": 0.875,
+    "recovery_interval_95": [
+     0.5291118177871464,
+     0.9775825085499433
+    ],
+    "threshold": 5.487668071391139,
+    "trials": 8
+   },
+   "nulls": {
+    "crossed": 2,
+    "rate": 0.125,
+    "statistics": [
+     4.600692470325019,
+     5.238211700818718,
+     5.37380069804813,
+     4.7221778899867495,
+     5.33125785024821,
+     5.193420877426283,
+     6.043311405128952,
+     4.944679358843092,
+     4.732894031046875,
+     5.067070662195775,
+     4.642469794913786,
+     5.311830491308168,
+     4.790784661006109,
+     5.487668071391139,
+     4.655334419885223,
+     4.905802206889438
+    ],
+    "trials": 16
+   },
+   "seconds": {
+    "injections": 113.54,
+    "nulls": 224.6,
+    "per_target": 14.04
+   },
+   "threshold_at_10pct_false_alarm": 5.487668071391139
+  },
+  "reference-bls": {
+   "injection_records": [
+    {
+     "detected": true,
+     "matched": true,
+     "period_days": 1.7004737033888018,
+     "statistic": 11.321774418310753,
+     "status": "ok",
+     "tic": null,
+     "truth_period_days": 1.7
+    },
+    {
+     "detected": true,
+     "matched": true,
+     "period_days": 3.4973769672745454,
+     "statistic": 7.978002654039427,
+     "status": "ok",
+     "tic": null,
+     "truth_period_days": 3.5
+    },
+    {
+     "detected": false,
+     "matched": false,
+     "period_days": 11.656952539550396,
+     "statistic": 5.636679154421831,
+     "status": "ok",
+     "tic": null,
+     "truth_period_days": 7.0
+    },
+    {
+     "detected": true,
+     "matched": true,
+     "period_days": 1.7004737033888018,
+     "statistic": 23.166893585488975,
+     "status": "ok",
+     "tic": null,
+     "truth_period_days": 1.7
+    },
+    {
+     "detected": true,
+     "matched": true,
+     "period_days": 3.5000000000000018,
+     "statistic": 16.245316084912748,
+     "status": "ok",
+     "tic": null,
+     "truth_period_days": 3.5
+    },
+    {
+     "detected": true,
+     "matched": true,
+     "period_days": 6.998250437390663,
+     "statistic": 11.309705278869329,
+     "status": "ok",
+     "tic": null,
+     "truth_period_days": 7.0
+    },
+    {
+     "detected": true,
+     "matched": true,
+     "period_days": 1.6998542982030118,
+     "statistic": 14.07793318639613,
+     "status": "ok",
+     "tic": null,
+     "truth_period_days": 1.7
+    },
+    {
+     "detected": false,
+     "matched": false,
+     "period_days": 3.5013129923721413,
+     "statistic": 6.91474541459014,
+     "status": "ok",
+     "tic": null,
+     "truth_period_days": 3.5
+    }
+   ],
+   "injections": {
+    "cost": {},
+    "false_alarm_rate": 0.125,
+    "notes": [],
+    "nulls": 16,
+    "recovery": 0.75,
+    "recovery_interval_95": [
+     0.40927543031016883,
+     0.9285207872478909
+    ],
+    "threshold": 7.758205817337351,
+    "trials": 8
+   },
+   "nulls": {
+    "crossed": 2,
+    "rate": 0.125,
+    "statistics": [
+     4.882043516600391,
+     6.1882207779920195,
+     7.468357342714871,
+     7.758205817337351,
+     5.362666979779222,
+     5.578578372210512,
+     7.051323285293358,
+     8.01329185806227,
+     5.0072517327378785,
+     7.2558100171583915,
+     5.464663607571721,
+     5.3765458341802885,
+     5.5088800975850996,
+     6.363873165140382,
+     7.51638222183949,
+     7.493224042279698
+    ],
+    "trials": 16
+   },
+   "seconds": {
+    "injections": 17.98,
+    "nulls": 34.54,
+    "per_target": 2.16
+   },
+   "threshold_at_10pct_false_alarm": 7.758205817337351
+  }
+ },
+ "disagreements": [],
+ "known_planets": [
+  {
+   "catalog_period_days": 7.397225,
+   "detector": "reference-bls",
+   "found_period_days": 7.396034788432176,
+   "kind": "planet",
+   "matched": true,
+   "seconds": 0.977,
+   "statistic": 7.270091762309061,
+   "tic": 118327550
+  },
+  {
+   "catalog_period_days": 0.8016887051633356,
+   "detector": "reference-bls",
+   "found_period_days": 0.8018983588469074,
+   "kind": "binary",
+   "matched": true,
+   "seconds": 1.01,
+   "statistic": 7572.611746656468,
+   "tic": 147131974
+  },
+  {
+   "catalog_period_days": 3.650524866839115,
+   "detector": "reference-bls",
+   "found_period_days": 1.8247324641126552,
+   "kind": "binary",
+   "matched": false,
+   "seconds": 1.001,
+   "statistic": 16738.527949148785,
+   "tic": 155540827
+  },
+  {
+   "catalog_period_days": 0.9809734,
+   "detector": "reference-bls",
+   "found_period_days": 0.9807355516637479,
+   "kind": "planet",
+   "matched": true,
+   "seconds": 2.115,
+   "statistic": 116.09805802442048,
+   "tic": 201248411
+  },
+  {
+   "catalog_period_days": 7.397225,
+   "detector": "folded-chi2",
+   "found_period_days": 7.390014872963768,
+   "kind": "planet",
+   "matched": true,
+   "seconds": 6.442,
+   "statistic": 6.0222470422737215,
+   "tic": 118327550
+  },
+  {
+   "catalog_period_days": 0.8016887051633356,
+   "detector": "folded-chi2",
+   "found_period_days": 0.8017001710863987,
+   "kind": "binary",
+   "matched": true,
+   "seconds": 6.431,
+   "statistic": 7047.331352816272,
+   "tic": 147131974
+  },
+  {
+   "catalog_period_days": 3.650524866839115,
+   "detector": "folded-chi2",
+   "found_period_days": 1.8250021733460837,
+   "kind": "binary",
+   "matched": false,
+   "seconds": 6.439,
+   "statistic": 15957.977337338043,
+   "tic": 155540827
+  },
+  {
+   "catalog_period_days": 0.9809734,
+   "detector": "folded-chi2",
+   "found_period_days": 0.9808334958867181,
+   "kind": "planet",
+   "matched": true,
+   "seconds": 13.183,
+   "statistic": 115.33293639014599,
+   "tic": 201248411
+  }
+ ],
+ "manifest_sha256": "e586ef270ab9ab49ad334aaee31d10aec77f39cf4ecb6fd4a2cd3075eeca4b57",
+ "schema": "ltd.phase0-smoke/v1",
+ "targets": [
+  {
+   "cohort": "known_planet",
+   "split": "development",
+   "tic": 118327550
+  },
+  {
+   "cohort": "eclipsing_binary",
+   "split": "development",
+   "tic": 147131974
+  },
+  {
+   "cohort": "eclipsing_binary",
+   "split": "development",
+   "tic": 155540827
+  },
+  {
+   "cohort": "known_planet",
+   "split": "development",
+   "tic": 201248411
+  }
+ ],
+ "version": "phase0a-smoke-v1"
+}

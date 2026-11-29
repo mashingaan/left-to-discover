@@ -24,10 +24,11 @@ ltd = "ltd.cli:main"
 
 [tool.setuptools.package-data]
 ltd = ["templates/*.html", "templates/*.txt", "static/*", "data/control-study/*.json",
-       "data/control-study/analysis-source.zip", "data/sponsorship.json", "data/tess-scale.json"]
+       "data/control-study/analysis-source.zip", "data/sponsorship.json", "data/tess-scale.json",
+       "data/schemas/*.json"]
 
 [tool.setuptools.packages.find]
-include = ["ltd"]
+include = ["ltd", "ltd.detectors"]
 namespaces = false
 
 [tool.setuptools.data-files]
