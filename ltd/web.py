@@ -108,7 +108,7 @@ def conflicting_reports(conn, report_ids):
     return {audit["submission_id"] for audit in rows if audit["disagrees_with_published_review"]}
 
 
-def results(conn, entity=None, contributor=None, limit=50, offset=0, include_methods=True):
+def results(conn, entity=None, contributor=None, limit=50, offset=0, include_methods=True, classification=None):
     t, s, a, e = db.tasks, db.submissions, db.agents, db.entities
     query = select(s, t.c.entity_id, t.c.queue, t.c.variant, a.c.identity, e.c.label).select_from(
         s.join(t, s.c.task_id == t.c.id).join(a, a.c.id == s.c.agent_id).join(e, e.c.id == t.c.entity_id)
@@ -117,6 +117,8 @@ def results(conn, entity=None, contributor=None, limit=50, offset=0, include_met
         query = query.where(t.c.entity_id == entity)
     if contributor is not None:
         query = query.where(s.c.agent_id == contributor)
+    if classification is not None:
+        query = query.where(s.c.verdict["classification"].as_string() == classification)
     if not include_methods:
         query = query.where(t.c.queue != methodology.QUEUE)
     rows = conn.execute(query.order_by(s.c.created.desc()).limit(limit).offset(offset)).mappings().all()
@@ -295,15 +297,15 @@ def target(request: Request, entity_id: str):
 def board(request: Request):
     view = request.url.path
     title = {"/results": "Discovery board", "/false-positives": "False-positive archive", "/reports": "Scientific reports"}[view]
+    cohort = request.query_params.get("cohort", "")
+    classification = "known_planet_benchmark" if cohort == "known-planets" and view != "/false-positives" else None
     with request.app.state.store.engine.connect() as conn:
-        rows = results(conn, limit=100, include_methods=view == "/reports")
+        rows = results(conn, limit=100, include_methods=view == "/reports", classification=classification)
         if view == "/false-positives":
             rows = [row for row in rows if row["verdict"]["classification"] in ("catalogued_false_positive", "false_positive_review")]
-        cohort = request.query_params.get("cohort", "")
         if cohort == "benchmarks":
             rows = [row for row in rows if row["summary"]["cohort"] != "exploration" and row["queue"] != methodology.QUEUE]
-        elif cohort == "known-planets":
-            rows = [row for row in rows if row["verdict"]["classification"] == "known_planet_benchmark"]
+        elif classification:
             title = "Known planet benchmarks"
         elif cohort == "exploration":
             rows = [row for row in rows if row["summary"]["cohort"] == "exploration"]
